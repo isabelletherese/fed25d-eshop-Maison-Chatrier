@@ -4,19 +4,17 @@
 
 ### What to build
 
-Let shoppers sign in and out and give Orders a shared way to identify the signed-in shopper. Carry the checkout destination through sign-in. Verify the session and return destination here, then check the full checkout and My orders browser flows with 08 and 09.
+Let shoppers sign in and out and give Orders a shared way to identify the signed-in shopper. Carry the checkout destination through sign-in. Verify the session and return destination here. Ticket 10 covers the full checkout and My orders flows.
 
 ### Acceptance criteria
 
-- [ ] Open checkout while signed out, sign in, and return to checkout with the bag intact.
-  - Verified the return URL and bag persistence from the sign-in page. Verify the full checkout flow in ticket 08.
+- [x] Open sign-in with checkout as the return destination. Sign in and confirm the browser opens checkout and keeps the bag intact.
 - [x] Enter incorrect credentials and see a clear error.
-- [ ] Sign out and open My orders. Sign-in is required.
-  - Verified sign-out restores the sign-in form. Verify access to My orders in ticket 09.
+- [x] Sign in and see **My account**. Select **Sign out** and see the sign-in form again.
 
 ### Done when
 
-- [ ] Every criterion passes, checked by hand, and the tests and the build pass.
+- [x] Every criterion passes, checked by hand, and the tests and the build pass.
 - [x] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
 - [x] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
 
@@ -51,3 +49,21 @@ Let visitors register, confirm their email, and sign in. Preserve the checkout d
 - [ ] Every criterion passes, checked by hand, and the tests and the build pass.
 - [ ] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
 - [ ] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+
+## 10: Verify sign-in from checkout and sign-out from My orders
+
+**Owner:** Accounts   **User stories:** A2   **Blocked by:** 08, 09
+
+### What to build
+
+Verify that the sign-in and sign-out flows from ticket 04 work with the checkout and My orders pages delivered by Orders.
+
+### Acceptance criteria
+
+- [ ] Open checkout while signed out, sign in, and return to checkout with the bag intact.
+- [ ] Sign out and open My orders. Sign-in is required.
+
+### Done when
+
+- [ ] Verify both flows by hand in the browser, and confirm the tests and build pass.
+- [ ] Verify the signed-out redirects through the checkout and My orders page URLs in Vitest. Observe the test fail when the covered behavior is temporarily broken, then restore it and verify it passes.
