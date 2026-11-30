@@ -123,6 +123,52 @@ Caused by:
 > eslint
 ```
 
+## 03.1: Update collection results immediately
+
+**Owner:** Catalog   **User stories:** C2   **Blocked by:** 03
+
+### What to build
+
+Update the results as shoppers type a garment name, change category, or change price order. The server fetches the garments when the page loads. The browser then filters and sorts that list immediately without debounce or another database request when a control changes.
+
+Keep the search text, category, and sort in the URL. Replace the current history entry when a selection changes so **Back** returns to the previous page.
+
+### Acceptance criteria
+
+- [ ] Open `/collection` without search parameters and see all six garments in curated order.
+- [ ] Select **Outerwear** and type `CoAt`. As you type, only outerwear with names containing the search text appears, regardless of case. Changing the category applies immediately, and there is no **Apply** button.
+- [ ] Switch between **Price low to high** and **Price high to low**. The matching garments reorder immediately.
+- [ ] Enter a name with no matches. The empty state appears and the search text, category, and sort stay visible. Clear the search text to see all garments in the selected category in the selected order.
+- [ ] Reload or open a copied collection URL with active selections and see the same search text, category, sort, and results.
+- [ ] Follow the collection link from the homepage, change the controls several times, and press **Back** once. The browser returns to the homepage.
+
+### Done when
+
+- [ ] Every criterion passes by hand in the browser, and the tests and build pass.
+- [ ] Run Vitest against the dev server. Fetch `/collection` with active search, category, and sort parameters, expect HTTP 200, and verify the selected controls and matching garments in order. Cover both price directions and the empty state. Temporarily break the matching behavior, observe the test fail, restore it, and verify it passes.
+- [ ] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+
+## 03.2: Extract the garment card
+
+**Owner:** Catalog   **User stories:** C2   **Blocked by:** 03
+
+### What to build
+
+Use a reusable garment card on `/collection` with the same image, name, color, SEK price, and layout. The card receives the details it displays. Search, category filtering, and sorting stay with the collection. A collection archive is outside this ticket.
+
+Implement 03.1 first so the card can be extracted from the finished collection view. Either ticket can be verified independently after 03.
+
+### Acceptance criteria
+
+- [ ] Open `/collection` and verify that each garment card shows the correct image, name, color, and SEK price in the existing layout.
+- [ ] Filter or sort the collection and verify that each visible card still shows the correct details for its garment.
+
+### Done when
+
+- [ ] Every criterion passes by hand in the browser, and the tests and build pass.
+- [ ] Run Vitest against the dev server. Fetch `/collection`, expect HTTP 200, and check that a garment card shows its image, name, color, and SEK price together. Temporarily remove one of those details, observe the test fail, restore it, and verify it passes.
+- [ ] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+
 ## 07: Choose a size and add it to the bag
 
 **Owner:** Catalog **User stories:** C3 **Blocked by:** 06
