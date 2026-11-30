@@ -25,6 +25,15 @@ The agent built the collection page with six garments in curated order, category
 
 **Changes**: The agent added four integration tests and confirmed that the mixed-case search test failed when query normalization was removed and passed after restoration. All six tests passed, along with lint and typechecking. The production build checkbox stays open because Turbopack could not bind a local worker port.
 
+## Ticket 03.1
+
+> /implement ticket 03.1
+
+**The answer**:
+The agent made collection search, category filtering, and sorting update immediately in the browser. The URL preserves the selections by replacing the current history entry, so Back returns to the previous page.
+
+**Changes**: After review feedback, the agent aligned the three controls and added A–Z and Z–A name sorting. The mixed-case search test caught a deliberate regression, and the name-sort test failed before implementation. All 11 tests, lint, and typechecking passed. The production build failed because Turbopack could not bind a local worker port.
+
 ## Ticket 04: Sign in and out
 
 > $implement ticket 04

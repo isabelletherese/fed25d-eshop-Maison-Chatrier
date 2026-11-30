@@ -18,6 +18,7 @@ function garmentNames(html: string) {
 
 test("C2: the collection shows the six launch garments in curated order", async () => {
   const html = await getCollection();
+  expect(html).not.toMatch(/<button\b[^>]*>\s*Apply\s*<\/button>/);
   expect(garmentNames(html).filter((name) => !name.startsWith("test-"))).toEqual([
     "The sculpted coat",
     "The cashmere shell",
@@ -74,20 +75,34 @@ describe("C2: collection controls", () => {
   });
 
   test("matching garments can be sorted by price in both directions", async () => {
-    expect(garmentNames(await getCollection({ ...filters, sort: "price-asc" }))).toEqual([
-      lowerPrice, higherPrice,
-    ]);
-    expect(garmentNames(await getCollection({ ...filters, sort: "price-desc" }))).toEqual([
-      higherPrice, lowerPrice,
-    ]);
+    const ascending = await getCollection({ ...filters, sort: "price-asc" });
+    expect(garmentNames(ascending)).toEqual([lowerPrice, higherPrice]);
+    expect(ascending).toContain(`value="${search}"`);
+    expect(ascending).toMatch(/<option(?=[^>]*value="outerwear")(?=[^>]*selected)[^>]*>/);
+    expect(ascending).toMatch(/<option(?=[^>]*value="price-asc")(?=[^>]*selected)[^>]*>/);
+
+    const descending = await getCollection({ ...filters, sort: "price-desc" });
+    expect(garmentNames(descending)).toEqual([higherPrice, lowerPrice]);
+    expect(descending).toMatch(/<option(?=[^>]*value="price-desc")(?=[^>]*selected)[^>]*>/);
   });
 
-  test("an empty result keeps the search and category visible", async () => {
+  test("matching garments can be sorted by name in both directions", async () => {
+    const ascending = await getCollection({ ...filters, sort: "name-asc" });
+    expect(garmentNames(ascending)).toEqual([higherPrice, lowerPrice]);
+    expect(ascending).toMatch(/<option(?=[^>]*value="name-asc")(?=[^>]*selected)[^>]*>/);
+
+    const descending = await getCollection({ ...filters, sort: "name-desc" });
+    expect(garmentNames(descending)).toEqual([lowerPrice, higherPrice]);
+    expect(descending).toMatch(/<option(?=[^>]*value="name-desc")(?=[^>]*selected)[^>]*>/);
+  });
+
+  test("an empty result keeps the search, category, and sort visible", async () => {
     const query = `${prefix} missing`;
-    const html = await getCollection({ category: "outerwear", q: query });
+    const html = await getCollection({ category: "outerwear", q: query, sort: "price-desc" });
     expect(html).toContain("No garments match your search.");
     expect(html).toContain(`value="${query}"`);
     expect(html).toMatch(/<option(?=[^>]*value="outerwear")(?=[^>]*selected)[^>]*>/);
+    expect(html).toMatch(/<option(?=[^>]*value="price-desc")(?=[^>]*selected)[^>]*>/);
     expect(garmentNames(html)).toEqual([]);
   });
 });

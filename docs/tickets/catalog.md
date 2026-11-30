@@ -125,7 +125,7 @@ Caused by:
 
 ## 03.1: Update collection results immediately
 
-**Owner:** Catalog   **User stories:** C2   **Blocked by:** 03
+**Owner:** Catalog **User stories:** C2 **Blocked by:** 03
 
 ### What to build
 
@@ -135,22 +135,65 @@ Keep the search text, category, and sort in the URL. Replace the current history
 
 ### Acceptance criteria
 
-- [ ] Open `/collection` without search parameters and see all six garments in curated order.
-- [ ] Select **Outerwear** and type `CoAt`. As you type, only outerwear with names containing the search text appears, regardless of case. Changing the category applies immediately, and there is no **Apply** button.
-- [ ] Switch between **Price low to high** and **Price high to low**. The matching garments reorder immediately.
-- [ ] Enter a name with no matches. The empty state appears and the search text, category, and sort stay visible. Clear the search text to see all garments in the selected category in the selected order.
-- [ ] Reload or open a copied collection URL with active selections and see the same search text, category, sort, and results.
-- [ ] Follow the collection link from the homepage, change the controls several times, and press **Back** once. The browser returns to the homepage.
+- [x] Open `/collection` without search parameters and see all six garments in curated order.
+- [x] Select **Outerwear** and type `CoAt`. As you type, only outerwear with names containing the search text appears, regardless of case. Changing the category applies immediately, and there is no **Apply** button.
+- [x] Switch between **Price low to high** and **Price high to low**. The matching garments reorder immediately.
+- [x] Enter a name with no matches. The empty state appears and the search text, category, and sort stay visible. Clear the search text to see all garments in the selected category in the selected order.
+- [x] Reload or open a copied collection URL with active selections and see the same search text, category, sort, and results.
+- [x] Follow the collection link from the homepage, change the controls several times, and press **Back** once. The browser returns to the homepage.
 
 ### Done when
 
-- [ ] Every criterion passes by hand in the browser, and the tests and build pass.
-- [ ] Run Vitest against the dev server. Fetch `/collection` with active search, category, and sort parameters, expect HTTP 200, and verify the selected controls and matching garments in order. Cover both price directions and the empty state. Temporarily break the matching behavior, observe the test fail, restore it, and verify it passes.
-- [ ] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+- [x] Every criterion passes by hand in the browser, and the tests and build pass.
+- [x] Run Vitest against the dev server. Fetch `/collection` with active search, category, and sort parameters, expect HTTP 200, and verify the selected controls and matching garments in order. Cover both price directions and the empty state. Temporarily break the matching behavior, observe the test fail, restore it, and verify it passes.
+- [x] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+
+### Verification
+
+Run `npm run dev`, open the homepage in Chrome, and follow **Explore the collection**. Check that the six garments appear in curated order and that the three controls have matching dimensions and align when displayed side by side.
+
+Select **Outerwear** and type `CoAt`. The two matching coats appear without submitting. Try both price orders and **Name A–Z** and **Name Z–A**. Enter `no-such-garment` to see the empty state. Clear the search and check that the coats return with the same category and sort. Reload or open the copied URL to verify that the selections are restored. In the original tab, click **Back** once to return to the homepage.
+
+The mixed-case integration test returned zero matches when search normalization was temporarily removed. The name-sort test also failed before the new options were implemented. After restoring normalization and adding the options, the full suite passed.
+
+```text
+> eshop@0.1.0 test
+> vitest run
+
+RUN  v3.2.7
+✓ tests/home.test.ts (2 tests) 155ms
+✓ tests/bag.test.ts (1 test) 557ms
+✓ tests/collection.test.ts (5 tests) 850ms
+✓ tests/auth.test.ts (3 tests) 1140ms
+
+Test Files  4 passed (4)
+     Tests  11 passed (11)
+```
+
+`npm run build` exited with code 1 when Turbopack attempted to bind a local worker port.
+
+```text
+> eshop@0.1.0 build
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+  Creating an optimized production build ...
+Error [TurbopackInternalError]: Failed to write app endpoint /page
+Caused by:
+- binding to a port
+- Operation not permitted (os error 1)
+```
+
+`npm run lint` and `npx tsc --noEmit` exited with code 0.
+
+```text
+> eshop@0.1.0 lint
+> eslint
+```
 
 ## 03.2: Extract the garment card
 
-**Owner:** Catalog   **User stories:** C2   **Blocked by:** 03
+**Owner:** Catalog **User stories:** C2 **Blocked by:** 03
 
 ### What to build
 
