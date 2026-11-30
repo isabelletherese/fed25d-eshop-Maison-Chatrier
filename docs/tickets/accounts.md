@@ -9,14 +9,28 @@ Let shoppers sign in and out and give Orders a shared way to identify the signed
 ### Acceptance criteria
 
 - [ ] Open checkout while signed out, sign in, and return to checkout with the bag intact.
-- [ ] Enter incorrect credentials and see a clear error.
+  - Verified the return URL and bag persistence from the sign-in page. Verify the full checkout flow in ticket 08.
+- [x] Enter incorrect credentials and see a clear error.
 - [ ] Sign out and open My orders. Sign-in is required.
+  - Verified sign-out restores the sign-in form. Verify access to My orders in ticket 09.
 
 ### Done when
 
 - [ ] Every criterion passes, checked by hand, and the tests and the build pass.
-- [ ] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
-- [ ] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+- [x] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
+- [x] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+
+### Verification
+
+The sign-out regression test first received `204` without a valid session. After the fix, it passed with `401` for missing and invalid sessions.
+
+```text
+npm test       4 test files passed, 10 tests passed
+npm run build  Turbopack compiled successfully, TypeScript passed, 10 pages generated
+npm run lint   ESLint exited with code 0
+```
+
+In the browser, open `/sign-in`, submit incorrect credentials, and check the error message. Sign in with the test account, select **Sign out**, and check that the sign-in form returns. With items in the bag, open `/sign-in?returnTo=/checkout`, sign in, and check that the browser opens `/checkout` and retains the bag.
 
 ## 05: Register and confirm an email
 

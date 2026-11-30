@@ -16,6 +16,19 @@ test("A2 rejects incorrect credentials with a clear message", async () => {
   expect(await response.json()).toEqual({ error: "Incorrect email or password." });
 });
 
+test("A2 requires a valid session to sign out", async () => {
+  const endpoint = new URL("/api/auth/sign-out", baseUrl);
+  const anonymous = await fetch(endpoint, { method: "POST" });
+  expect(anonymous.status).toBe(401);
+
+  const staleSession = await fetch(endpoint, {
+    method: "POST",
+    headers: { Cookie: "maison-session=invalid" },
+  });
+  expect(staleSession.status).toBe(401);
+  expect(staleSession.headers.get("set-cookie")).toMatch(/maison-session=;.*(?:Max-Age=0|Expires=Thu, 01 Jan 1970)/i);
+});
+
 test("A2 preserves checkout on sign-in and clears the browser session on sign-out", async () => {
   const response = await signIn(process.env.TEST_USER_EMAIL!, process.env.TEST_USER_PASSWORD!);
   expect(response.status).toBe(200);
