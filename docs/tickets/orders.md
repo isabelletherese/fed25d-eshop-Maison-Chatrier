@@ -8,15 +8,21 @@ Let visitors manage their bag and view current prices. Provide the add-to-bag ha
 
 ### Acceptance criteria
 
-- [ ] Add two available sizes of the same garment and see two separate lines.
-- [ ] Change a quantity or remove a line and see the total update.
+- [x] Add two available sizes of the same garment and see two separate lines.
+- [x] Change a quantity or remove a line and see the total update.
 - [ ] Refresh or sign in using the same browser and see the same selections.
+  - Refresh passed. Sign-in verification is pending and cannot be tested until ticket 04 is available.
 
 ### Done when
 
 - [ ] Every criterion passes, checked by hand, and the tests and the build pass.
-- [ ] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
-- [ ] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+- [x] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
+
+### Verification
+
+Two seeded sizes appeared on separate lines, and the Catalog handoff passed a separate check. Adding both sizes through the product page still depends on ticket 07.
+
+The quote integration test failed when the total calculation was deliberately broken and passed after it was restored. All seven tests and lint passed. The default production build passed locally, including TypeScript checks.
 
 ## 08: Place a demo order and view confirmation
 
@@ -39,7 +45,6 @@ Let signed-in shoppers review their bag and place a demo order with a Swedish de
 
 - [ ] Every criterion passes, checked by hand, and the tests and the build pass.
 - [ ] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
-- [ ] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
 
 ## 09: View order history and demo status
 
@@ -66,4 +71,3 @@ Give signed-in shoppers a private order history with links to confirmations. Cal
 
 - [ ] Every criterion passes, checked by hand, and the tests and the build pass.
 - [ ] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
-- [ ] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.

@@ -24,3 +24,12 @@ The agent built the Maison Chatrier homepage using the mockup, added an Explore 
 The agent built the collection page with six garments in curated order, category and name filters, both price sorts, and an empty state that keeps the selected controls. The homepage link and all four collection criteria were verified in Chrome.
 
 **Changes**: The agent added four integration tests and confirmed that the mixed-case search test failed when query normalization was removed and passed after restoration. All six tests passed, along with lint and typechecking. The production build checkbox stays open because Turbopack could not bind a local worker port.
+
+## Ticket 06
+
+> $implement ticket 06
+
+**The answer**:
+The agent built the shopping bag from the mockup and added a quote API for current prices. Different sizes appear on separate lines, quantity changes and removals update the total, and selections survive a refresh.
+
+**Changes**: The agent refined the layout after feedback and added a removable demo discount that survives refresh. The quote integration test caught an incorrect total and passed after the fix. All seven tests and lint passed. The default Turbopack production build passed locally, including TypeScript checks.

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import BagLink from "./bag/BagLink";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -22,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
             <div className="flex justify-center gap-6 sm:justify-end">
               <Link href="/sign-in" className="hover:underline">Account</Link>
-              <Link href="/bag" className="hover:underline">Bag</Link>
+              <BagLink />
             </div>
           </div>
           <nav aria-label="Storefront" className="py-3 text-center text-xs uppercase tracking-wide">
