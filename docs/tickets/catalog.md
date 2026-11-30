@@ -1,6 +1,6 @@
 ## 02: Introduce the boutique
 
-**Owner:** Catalog   **User stories:** C1   **Blocked by:** 01
+**Owner:** Catalog **User stories:** C1 **Blocked by:** 01
 
 ### What to build
 
@@ -58,7 +58,7 @@ Caused by:
 
 ## 03: Browse the collection
 
-**Owner:** Catalog   **User stories:** C2   **Blocked by:** 01
+**Owner:** Catalog **User stories:** C2 **Blocked by:** 01
 
 ### What to build
 
@@ -73,7 +73,7 @@ Let shoppers browse the launch garments and combine category, name search, and p
 
 ### Done when
 
-- [ ] Every criterion passes, checked by hand, and the tests and the build pass.
+- [x] Every criterion passes, checked by hand, and the tests and the build pass.
 - [x] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
 - [x] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
 
@@ -125,7 +125,7 @@ Caused by:
 
 ## 07: Choose a size and add it to the bag
 
-**Owner:** Catalog   **User stories:** C3   **Blocked by:** 06
+**Owner:** Catalog **User stories:** C3 **Blocked by:** 06
 
 ### What to build
 
