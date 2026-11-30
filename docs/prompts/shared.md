@@ -25,6 +25,16 @@ The agent built the collection page with six garments in curated order, category
 
 **Changes**: The agent added four integration tests and confirmed that the mixed-case search test failed when query normalization was removed and passed after restoration. All six tests passed, along with lint and typechecking. The production build checkbox stays open because Turbopack could not bind a local worker port.
 
+## Ticket 04: Sign in and out
+
+> $implement ticket 04
+
+**The answer**:
+The agent planned and built sign-in and sign-out for shoppers. It tested that a wrong password shows a clear message and that shoppers can sign in and return to checkout with their shopping bag intact.
+
+**Changes**:
+We clarified that Orders will connect the shopping bag to checkout sign-in in ticket 08. We also reran the ticket 04 tests and reviewed the code, which showed that sign-out still needs to check whether the shopper is signed in.
+
 ## Ticket 06
 
 > $implement ticket 06
