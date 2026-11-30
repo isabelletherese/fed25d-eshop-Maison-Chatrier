@@ -1,0 +1,41 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { getSignedInShopper } from "@/lib/supabase/session";
+import SignInForm from "./SignInForm";
+import SignOutButton from "./SignOutButton";
+
+export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
+  return (
+    <main className="mx-auto w-full max-w-lg px-5 py-16">
+      <Suspense fallback={<p>Loading account…</p>}>
+        <Account searchParams={searchParams} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Account({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams">) {
+  const { returnTo } = await searchParams;
+  const shopper = await getSignedInShopper();
+
+  if (shopper) {
+    return (
+      <>
+        <h1 className="mb-4 font-serif text-4xl">My account</h1>
+        <p>{shopper.email}</p>
+        <div className="mt-6 flex flex-wrap gap-6 text-sm">
+          {returnTo === "/checkout" && <Link href="/checkout" className="underline">Continue to checkout</Link>}
+          <Link href="/orders" className="underline">My orders</Link>
+          <SignOutButton />
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <h1 className="mb-6 font-serif text-4xl">Sign in</h1>
+      <SignInForm returnTo={returnTo === "/checkout" ? returnTo : undefined} />
+    </>
+  );
+}

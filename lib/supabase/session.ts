@@ -1,0 +1,26 @@
+import { cookies } from "next/headers";
+
+export const SESSION_COOKIE = "maison-session";
+
+export function authRequest(path: string, options?: RequestInit) {
+  const headers = new Headers(options?.headers);
+  headers.set("apikey", process.env.SUPABASE_PUBLISHABLE_KEY!);
+  return fetch(new URL(`/auth/v1/${path}`, process.env.SUPABASE_URL), {
+    ...options,
+    headers,
+    cache: "no-store",
+  });
+}
+
+export async function getSignedInShopper(): Promise<{ id: string; email: string } | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+
+  const response = await authRequest("user", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) return null;
+
+  const { id, email } = await response.json();
+  return { id, email };
+}

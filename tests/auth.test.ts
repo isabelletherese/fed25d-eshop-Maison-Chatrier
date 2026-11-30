@@ -1,0 +1,42 @@
+import { expect, test } from "vitest";
+
+const baseUrl = process.env.TEST_BASE_URL || "http://localhost:3000";
+
+function signIn(email: string, password: string) {
+  return fetch(new URL("/api/auth/sign-in", baseUrl), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password, returnTo: "/checkout" }),
+  });
+}
+
+test("A2 rejects incorrect credentials with a clear message", async () => {
+  const response = await signIn("test-invalid@example.com", "incorrect-password");
+  expect(response.status).toBe(401);
+  expect(await response.json()).toEqual({ error: "Incorrect email or password." });
+});
+
+test("A2 preserves checkout on sign-in and clears the browser session on sign-out", async () => {
+  const response = await signIn(process.env.TEST_USER_EMAIL!, process.env.TEST_USER_PASSWORD!);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ returnTo: "/checkout" });
+
+  const session = response.headers.get("set-cookie");
+  expect(session).toContain("HttpOnly");
+  const cookie = session!.split(";")[0];
+  const account = await fetch(new URL("/sign-in?returnTo=/checkout", baseUrl), {
+    headers: { Cookie: cookie },
+  });
+  expect(account.status).toBe(200);
+  expect(await account.text()).toContain("Continue to checkout");
+
+  const signedOut = await fetch(new URL("/api/auth/sign-out", baseUrl), {
+    method: "POST",
+    headers: { Cookie: cookie },
+  });
+  expect(signedOut.status).toBe(204);
+  expect(signedOut.headers.get("set-cookie")).toMatch(/maison-session=;.*(?:Max-Age=0|Expires=Thu, 01 Jan 1970)/i);
+  const signedOutPage = await fetch(new URL("/sign-in", baseUrl));
+  expect(signedOutPage.status).toBe(200);
+  expect(await signedOutPage.text()).toContain(">Sign in</h1>");
+});
