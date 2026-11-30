@@ -8,13 +8,53 @@ Give visitors a Maison Chatrier homepage with a clear path to the collection. Ve
 
 ### Acceptance criteria
 
-- [ ] Open the homepage and follow its collection link to the shop.
+- [x] Open the homepage and follow its collection link to the shop.
 
 ### Done when
 
 - [ ] Every criterion passes, checked by hand, and the tests and the build pass.
-- [ ] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
-- [ ] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+- [x] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
+- [x] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+
+### Verification
+
+Run `npm run dev`, open `http://localhost:3000/` in Chrome, and click
+**Explore the collection**. The click reached `/collection`, which returned
+404 as expected until ticket 03 adds the collection page.
+
+With the homepage link temporarily pointing to `/`, the C1 integration test
+failed and the existing layout test passed. After restoring `/collection`,
+`npm test` passed against the dev server.
+
+```text
+RUN  v3.2.7
+✓ tests/home.test.ts (2 tests) 67ms
+
+Test Files  1 passed (1)
+     Tests  2 passed (2)
+```
+
+`npm run build` failed on retry when Turbopack tried to bind a local worker
+port. The build checkbox remains open.
+
+```text
+> eshop@0.1.0 build
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+  Creating an optimized production build ...
+Error [TurbopackInternalError]: Failed to write app endpoint /page
+Caused by:
+- binding to a port
+- Operation not permitted (os error 1)
+```
+
+`npm run lint` exited with code 0.
+
+```text
+> eshop@0.1.0 lint
+> eslint
+```
 
 ## 03: Browse the collection
 

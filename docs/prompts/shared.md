@@ -6,3 +6,12 @@
 The agent set up the layout for the page and tested the connections between links/pages
 
 **Changes**: Had to manually update/downgrade Vitest-version to comply with contraints. Also manually check the passing of criterions according to ticket-specs, and then do an additional commit.
+
+## Ticket 02
+
+> /implement ticket 02
+
+**The answer**:
+The agent built the Maison Chatrier homepage using the mockup, added an Explore the collection link, and verified in Chrome that it leads to `/collection`. The integration test failed with the wrong link and passed after the link was restored.
+
+**Changes**: Started the dev server after the initial test run failed to connect. After approval, the agent implemented the ticket in `e4c6ce0`. Tests and lint passed. The production build checkbox is still open because Turbopack could not bind a local worker port.
