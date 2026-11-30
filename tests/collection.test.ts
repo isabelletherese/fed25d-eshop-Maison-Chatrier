@@ -18,7 +18,7 @@ function garmentNames(html: string) {
 
 test("C2: the collection shows the six launch garments in curated order", async () => {
   const html = await getCollection();
-  expect(garmentNames(html)).toEqual([
+  expect(garmentNames(html).filter((name) => !name.startsWith("test-"))).toEqual([
     "The sculpted coat",
     "The cashmere shell",
     "The tailored trouser",
@@ -40,19 +40,22 @@ describe("C2: collection controls", () => {
     const databaseUrl = process.env.DATABASE_URL;
     if (!databaseUrl) throw new Error("DATABASE_URL is required for collection fixtures.");
     sql = postgres(databaseUrl, { prepare: false });
-    const positions = await sql<{ position: number }[]>`
-      select coalesce(max(collection_position), 0) as position from products
-    `;
-    const position = positions[0].position;
-    await sql`
-      insert into products
-        (slug, name, category, color, fit_description, photo_paths, price_ore, collection_position)
-      values
-        (${`${prefix}-higher`}, ${higherPrice}, 'outerwear', 'Black', 'Test fit', array['/catalog/coat.jpg'], 20000, ${position + 1}),
-        (${`${prefix}-lower`}, ${lowerPrice}, 'outerwear', 'Black', 'Test fit', array['/catalog/coat.jpg'], 10000, ${position + 2}),
-        (${`${prefix}-top`}, ${`${prefix} coat top`}, 'tops', 'Ivory', 'Test fit', array['/catalog/shell.jpg'], 30000, ${position + 3}),
-        (${`${prefix}-jacket`}, ${`${prefix} jacket`}, 'outerwear', 'Black', 'Test fit', array['/catalog/coat.jpg'], 40000, ${position + 4})
-    `;
+    await sql.begin(async (transaction) => {
+      // Reserve fixture positions without racing another run of this suite.
+      await transaction`select pg_advisory_xact_lock(hashtext('collection-test-positions'))`;
+      const [{ position }] = await transaction<{ position: number }[]>`
+        select coalesce(max(collection_position), 0) as position from products
+      `;
+      await transaction`
+        insert into products
+          (slug, name, category, color, fit_description, photo_paths, price_ore, collection_position)
+        values
+          (${`${prefix}-higher`}, ${higherPrice}, 'outerwear', 'Black', 'Test fit', array['/catalog/coat.jpg'], 20000, ${position + 1}),
+          (${`${prefix}-lower`}, ${lowerPrice}, 'outerwear', 'Black', 'Test fit', array['/catalog/coat.jpg'], 10000, ${position + 2}),
+          (${`${prefix}-top`}, ${`${prefix} coat top`}, 'tops', 'Ivory', 'Test fit', array['/catalog/shell.jpg'], 30000, ${position + 3}),
+          (${`${prefix}-jacket`}, ${`${prefix} jacket`}, 'outerwear', 'Black', 'Test fit', array['/catalog/coat.jpg'], 40000, ${position + 4})
+      `;
+    });
   });
 
   afterAll(async () => {

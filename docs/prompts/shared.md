@@ -15,3 +15,12 @@ The agent set up the layout for the page and tested the connections between link
 The agent built the Maison Chatrier homepage using the mockup, added an Explore the collection link, and verified in Chrome that it leads to `/collection`. The integration test failed with the wrong link and passed after the link was restored.
 
 **Changes**: Started the dev server after the initial test run failed to connect. After approval, the agent implemented the ticket in `e4c6ce0`. Tests and lint passed. The production build checkbox is still open because Turbopack could not bind a local worker port.
+
+## Ticket 03
+
+> /implement ticket 03. after it's implemented, do the same things i asked you to do after your last implementation.
+
+**The answer**:
+The agent built the collection page with six garments in curated order, category and name filters, both price sorts, and an empty state that keeps the selected controls. The homepage link and all four collection criteria were verified in Chrome.
+
+**Changes**: The agent added four integration tests and confirmed that the mixed-case search test failed when query normalization was removed and passed after restoration. All six tests passed, along with lint and typechecking. The production build checkbox stays open because Turbopack could not bind a local worker port.
