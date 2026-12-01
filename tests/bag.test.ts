@@ -45,13 +45,14 @@ test("O1 quotes two sizes separately and updates the total when the bag changes"
     { productSizeId: medium.id, quantity: 2 },
   ]);
   expect(first.lines).toMatchObject([
-    { productSizeId: small.id, size: "S", quantity: 1, unitPriceOre: 125000, lineTotalOre: 125000 },
-    { productSizeId: medium.id, size: "M", quantity: 2, unitPriceOre: 125000, lineTotalOre: 250000 },
+    { productSizeId: small.id, size: "S", stock: 5, quantity: 1, unitPriceOre: 125000, lineTotalOre: 125000 },
+    { productSizeId: medium.id, size: "M", stock: 5, quantity: 2, unitPriceOre: 125000, lineTotalOre: 250000 },
   ]);
   expect(first.totalOre).toBe(375000);
 
   await sql`update products set price_ore = 150000 where id = ${product.id}`;
+  await sql`update product_sizes set stock = 0 where id = ${medium.id}`;
   const updated = await quote([{ productSizeId: medium.id, quantity: 3 }]);
-  expect(updated.lines).toHaveLength(1);
+  expect(updated.lines).toMatchObject([{ productSizeId: medium.id, stock: 0, quantity: 3 }]);
   expect(updated.totalOre).toBe(450000);
 });

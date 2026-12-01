@@ -1,0 +1,4 @@
+/* Next.js keeps the previous page mounted with display: none after navigation. */
+body:has(> [data-checkout-page]:not([hidden], [style*="display: none"])) > :is(header, footer) {
+  display: none;
+}

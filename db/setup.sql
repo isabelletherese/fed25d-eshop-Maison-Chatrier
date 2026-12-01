@@ -22,12 +22,19 @@ create table if not exists public.product_sizes (
 
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid references auth.users (id) on delete cascade,
   placed_at timestamptz not null default now(),
   full_name text not null,
   street_address text not null,
   postcode text not null,
-  city text not null
+  city text not null,
+  phone_number text,
+  contact_email text,
+  guest_token_hash text,
+  is_gift boolean not null default false,
+  gift_note text,
+  promo_code text,
+  discount_ore integer not null default 0 check (discount_ore >= 0)
 );
 
 create table if not exists public.order_items (

@@ -1,6 +1,6 @@
 ## 06: Manage the shopping bag
 
-**Owner:** Orders   **User stories:** O1   **Blocked by:** 01
+**Owner:** Orders **User stories:** O1 **Blocked by:** 01
 
 ### What to build
 
@@ -10,12 +10,12 @@ Let visitors manage their bag and view current prices. Provide the add-to-bag ha
 
 - [x] Add two available sizes of the same garment and see two separate lines.
 - [x] Change a quantity or remove a line and see the total update.
-- [ ] Refresh or sign in using the same browser and see the same selections.
-  - Refresh passed. Sign-in verification is pending and cannot be tested until ticket 04 is available.
+- [x] Refresh or sign in using the same browser and see the same selections.
+  - Verified refresh and sign-in in the same browser. Both sizes, their quantities, and the total were preserved.
 
 ### Done when
 
-- [ ] Every criterion passes, checked by hand, and the tests and the build pass.
+- [x] Every criterion passes, checked by hand, and the tests and the build pass.
 - [x] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
 
 ### Verification
@@ -26,7 +26,7 @@ The quote integration test failed when the total calculation was deliberately br
 
 ## 08: Place a demo order and view confirmation
 
-**Owner:** Orders   **User stories:** O2, O3   **Blocked by:** 04, 06
+**Owner:** Orders **User stories:** O2, O3 **Blocked by:** 04, 06
 
 ### What to build
 
@@ -34,21 +34,27 @@ Let signed-in shoppers review their bag and place a demo order with a Swedish de
 
 ### Acceptance criteria
 
-- [ ] See the current catalog prices and total in SEK. Enter a full name, street address, postcode, and city, then select **Place demo order**.
-- [ ] Leave a required field blank and see which field needs attention.
-- [ ] Place an order successfully and see the bag clear and the confirmation open. Availability for the purchased sizes decreases by the ordered quantities.
-- [ ] Try to place an order for more units than are currently available. Checkout identifies the affected garment and size, leaves the bag intact, and creates no order.
-- [ ] Open the confirmation and see the order number, each garment's name, size, quantity and unit price at purchase, and the total in SEK.
-- [ ] Open another shopper's order URL and receive a 404 response.
+- [x] See the current catalog prices and total in SEK. Enter a full name, street address, postcode, and city, then select **Place order**.
+- [x] Leave a required field blank and see which field needs attention.
+- [x] Place an order successfully and see the bag clear and the confirmation open. Availability for the purchased sizes decreases by the ordered quantities.
+- [x] Try to place an order for more units than are currently available. Checkout identifies the affected garment and size, leaves the bag intact, and creates no order.
+- [x] Open the confirmation and see the order number, each garment's name, size, quantity and unit price at purchase, and the total in SEK.
+- [x] Open another shopper's order URL and receive a 404 response.
 
 ### Done when
 
-- [ ] Every criterion passes, checked by hand, and the tests and the build pass.
-- [ ] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
+- [x] Every criterion passes, checked by hand, and the tests and the build pass.
+- [x] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
+
+### Verification notes
+
+- **Stock after purchase.** The integration test bought two units and verified that stock for that size dropped from three to one. The storefront does not display exact stock counts. Compare the size's `stock` in Supabase before and after ordering to check it by hand.
+- **Insufficient stock.** Open checkout with a quantity above the stock for one size. The affected line shows the available quantity or that it is sold out, and placing the order is disabled. If stock drops after checkout opens, submission still checks stock. The integration test confirmed that no order was saved and stock stayed unchanged.
+- **Confirmation.** A successful order opens the confirmation automatically. To check the URL directly, reopen it in a new tab in the same browser and verify the order number, item details, and SEK total.
 
 ## 09: View order history and demo status
 
-**Owner:** Orders   **User stories:** O4   **Blocked by:** 08
+**Owner:** Orders **User stories:** O4 **Blocked by:** 08
 
 ### What to build
 
@@ -60,12 +66,12 @@ Give signed-in shoppers a private order history with links to confirmations. Cal
 - [ ] Select an order and see its confirmation. A shopper with no orders sees an empty state.
 - [ ] Open or refresh My orders and see the status for the elapsed time since the order was placed.
 
-| Time since placement | Status |
-| --- | --- |
-| Under 1 hour | Order placed |
-| 1 hour to under 3 hours | Processing |
-| 3 hours to under 24 hours | Shipped |
-| 24 hours or more | Delivered |
+| Time since placement      | Status       |
+| ------------------------- | ------------ |
+| Under 1 hour              | Order placed |
+| 1 hour to under 3 hours   | Processing   |
+| 3 hours to under 24 hours | Shipped      |
+| 24 hours or more          | Delivered    |
 
 ### Done when
 

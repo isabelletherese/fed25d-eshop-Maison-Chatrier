@@ -3,10 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { type BagItem, type BagQuote, readBag, readBagPromo, saveBag, saveBagPromo } from "@/lib/bag";
+import { type BagItem, type BagQuote, bagStockMessage, readBag, readBagGift, readBagPromo, saveBag, saveBagGift, saveBagPromo } from "@/lib/bag";
+import { demoDiscountOre, demoPromoCode, isDemoPromoCode } from "@/lib/promo";
 
 const sek = new Intl.NumberFormat("en-SE", { style: "currency", currency: "SEK" });
-const demoPromoCode = "MAISON10";
 
 export default function ShoppingBag({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<BagItem[] | null>(null);
@@ -80,16 +80,17 @@ function BagContents({ quote, loading, changeQuantity }: {
   loading: boolean;
   changeQuantity: (productSizeId: string, quantity: number) => void;
 }) {
-  const [promoApplied, setPromoApplied] = useState(() => readBagPromo() === demoPromoCode);
+  const [promoApplied, setPromoApplied] = useState(() => isDemoPromoCode(readBagPromo()));
+  const [isGift, setIsGift] = useState(readBagGift);
   const [promoError, setPromoError] = useState(false);
-  const discountOre = promoApplied ? Math.round(quote.totalOre * 0.1) : 0;
+  const discountOre = promoApplied ? demoDiscountOre(quote.totalOre) : 0;
   const subtotal = sek.format(quote.totalOre / 100);
   const total = sek.format((quote.totalOre - discountOre) / 100);
 
   function submitPromo(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const code = new FormData(event.currentTarget).get("code");
-    if (typeof code !== "string" || code.trim().toUpperCase() !== demoPromoCode) {
+    if (typeof code !== "string" || !isDemoPromoCode(code)) {
       setPromoError(true);
       return;
     }
@@ -119,6 +120,9 @@ function BagContents({ quote, loading, changeQuantity }: {
               <div className="flex flex-col items-start sm:pb-3 sm:pt-4">
                 <h2 className="font-serif text-2xl">{line.name}</h2>
                 <p className="mt-2 text-xs text-stone-600">{line.color} / Size {line.size}</p>
+                {line.quantity > line.stock && (
+                  <p role="status" className="mt-2 text-xs text-red-700">{bagStockMessage(line)}</p>
+                )}
                 <button type="button" disabled={loading} className="mt-3 text-xs hover:underline sm:mt-auto"
                   aria-label={`Remove ${line.name}, size ${line.size}`}
                   onClick={() => changeQuantity(line.productSizeId, 0)}>Remove</button>
@@ -128,7 +132,7 @@ function BagContents({ quote, loading, changeQuantity }: {
                   aria-label={`Decrease quantity of ${line.name}, size ${line.size}`}
                   onClick={() => changeQuantity(line.productSizeId, line.quantity - 1)}>−</button>
                 <span aria-label="Quantity">{line.quantity}</span>
-                <button type="button" className="h-full px-3 disabled:opacity-40" disabled={loading}
+                <button type="button" className="h-full px-3 disabled:opacity-40" disabled={loading || line.quantity >= line.stock}
                   aria-label={`Increase quantity of ${line.name}, size ${line.size}`}
                   onClick={() => changeQuantity(line.productSizeId, line.quantity + 1)}>+</button>
               </div>
@@ -142,7 +146,11 @@ function BagContents({ quote, loading, changeQuantity }: {
           ))}
         </ul>
         <label className="mt-10 flex w-fit items-start gap-3.5 text-xs sm:mt-[3.875rem]">
-          <input type="checkbox" className="h-4 w-4 shrink-0 accent-ink" />
+          <input type="checkbox" className="h-4 w-4 shrink-0 accent-ink" checked={isGift}
+            onChange={(event) => {
+              saveBagGift(event.target.checked);
+              setIsGift(event.target.checked);
+            }} />
           <span>
             Make it a gift
             <span className="mt-2.5 block text-[0.6875rem] leading-4 text-stone-600">

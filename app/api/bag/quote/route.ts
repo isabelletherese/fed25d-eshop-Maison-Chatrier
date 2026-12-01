@@ -9,11 +9,12 @@ export async function POST(request: Request) {
     id: string;
     name: string;
     size: string;
+    stock: number;
     color: string;
     photoPath: string;
     unitPriceOre: number;
   }[]>`
-    select product_sizes.id, products.name, product_sizes.size, products.color,
+    select product_sizes.id, products.name, product_sizes.size, product_sizes.stock, products.color,
       products.photo_paths[1] as "photoPath", products.price_ore as "unitPriceOre"
     from product_sizes
     join products on products.id = product_sizes.product_id
