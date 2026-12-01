@@ -16,7 +16,7 @@ Maison Chatrier is a fictional high-fashion boutique for shoppers discovering it
 | URL | What it shows | Who can see it |
 | --- | --- | --- |
 | `/` | Maison Chatrier and an entry to the collection. | Everyone |
-| `/collection` | Six pieces with category filtering, search, and sorting. | Everyone |
+| `/collection` | Six pieces with live name search, category filtering, and price sorting. The URL preserves the current view. | Everyone |
 | `/products/[slug]` | Photos, price in SEK, fit description, size availability, and add to bag. | Everyone |
 | `/bag` | Selected pieces and sizes, quantities, total, and a link to checkout. | Everyone |
 | `/sign-up` | Email and password registration and the email confirmation prompt. | Everyone |
@@ -35,12 +35,14 @@ As a first-time visitor, I want an introduction to Maison Chatrier, so that I ca
 - [ ] Open the homepage and follow its collection link to the shop.
 
 **C2. Browse the collection**  
-As a shopper, I want to narrow and sort the collection, so that I can find garments in my preferred category and price range.
+As a shopper, I want the collection to respond as I search, filter, and sort, so that I can find garments without submitting a form.
 
 - [ ] Open the collection with no controls selected and see six garments in curated order across outerwear, tops, and trousers.
-- [ ] Select a category and search for part of a garment name in mixed case. Only garments matching both controls appear.
-- [ ] Sort matching garments by price low to high or high to low and see the corresponding order.
-- [ ] Search for a name that does not match. An empty state appears and the search term and category selection remain visible.
+- [ ] Select **Outerwear** and type `CoAt`. The results update as you type and show only garments in the selected category whose names contain the text, regardless of case. Category changes apply immediately, and there is no **Apply** button.
+- [ ] Switch between **Price low to high** and **Price high to low**. The matching garments reorder immediately.
+- [ ] Search for a name with no matches. The empty state appears and the search text, category, and sort remain visible. Clear the search text to see all garments in the selected category in the selected order.
+- [ ] Reload or open a shared collection URL with active selections. The same search text, category, sort, and results appear.
+- [ ] Open the collection from the homepage, change the controls, and press **Back** once. The browser returns to the homepage because changes replace the current URL history entry.
 
 **C3. Choose an available size**  
 As a shopper, I want to see how a garment looks and fits and which sizes are available, so that I can choose a piece confidently.
@@ -124,7 +126,7 @@ As a signed-in shopper, I want to see my past demo orders and their statuses, so
 ## Testing
 
 - Run Vitest 3 integration tests against the dev server. Use the Route Handler when the story has one and fetch the page by URL for page behavior. Verify the response status and what the response or page shows. Check each ticket by hand in a browser as well, and demonstrate that its integration test fails when the covered behavior is broken.
-- Check homepage navigation, combined category and name search, both price sorts, empty results, product details, and sold-out sizes.
+- Check homepage navigation, collection URLs with combined search and category, both price sorts, empty results, garment card details, product details, and sold-out sizes. In the browser, verify that collection controls update results immediately, clearing the search preserves the other selections, shared URLs and reloads restore selections, and **Back** returns to the previous page.
 - Check registration, unconfirmed and incorrect sign-in, checkout return, and sign-out. Use the browser for the email link and for bag persistence across refresh and sign-in.
 - Check bag quotes, successful order placement, missing address fields, and insufficient stock with no partial order or stock changes. Check the confirmation snapshot and access to another shopper's order.
 - Check that My orders shows only the signed-in shopper's orders in newest-first order, including the four status windows. Use orders with controlled placement times to test the thresholds without waiting.
