@@ -62,6 +62,15 @@ The agent built the shopping bag from the mockup and added a quote API for curre
 
 **Changes**: The agent refined the layout after feedback and added a removable demo discount that survives refresh. The quote integration test caught an incorrect total and passed after the fix. All seven tests and lint passed. The default Turbopack production build passed locally, including TypeScript checks.
 
+## Ticket 07
+
+> $implement ticket 07
+
+**The answer**:
+The agent linked collection cards to product pages that show photos, fit, color, SEK pricing, and sizes XS–L. Sold-out sizes are disabled. The agent verified in Chrome that adding an available size creates the correct line in the existing shopping bag.
+
+**Changes**: After review feedback, the agent added collapsible product information, the dispatch message, and smaller images to better match the mockup. The product integration test failed when XS was made selectable and passed after the fix. In the final run, 18 of 19 tests passed. The registration test received HTTP 200 instead of 401 before email confirmation. Lint and typechecking passed. The default Turbopack production build passed in the owner's macOS terminal after the agent's attempt hit a local worker port restriction.
+
 ## Ticket 08
 
 > $implement ticket 08

@@ -99,6 +99,7 @@ export default function CollectionBrowse({
           {matches.map((product) => (
             <GarmentCard
               key={product.slug}
+              href={`/products/${product.slug}`}
               imageSrc={product.photo_paths[0]}
               name={product.name}
               color={product.color}
