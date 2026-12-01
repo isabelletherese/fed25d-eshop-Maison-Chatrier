@@ -10,7 +10,11 @@ export async function POST(request: Request) {
   });
 
   if (!response.ok) {
-    return Response.json({ error: "Incorrect email or password." }, { status: 401 });
+    const { error_code } = await response.json();
+    const error = error_code === "email_not_confirmed"
+      ? "Confirm your email before signing in."
+      : "Incorrect email or password.";
+    return Response.json({ error }, { status: 401 });
   }
 
   const { access_token, expires_in } = await response.json();

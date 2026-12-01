@@ -1,6 +1,6 @@
 ## 04: Sign in and out
 
-**Owner:** Accounts   **User stories:** A2   **Blocked by:** 01
+**Owner:** Accounts **User stories:** A2 **Blocked by:** 01
 
 ### What to build
 
@@ -32,7 +32,7 @@ In the browser, open `/sign-in`, submit incorrect credentials, and check the err
 
 ## 05: Register and confirm an email
 
-**Owner:** Accounts   **User stories:** A1   **Blocked by:** 04
+**Owner:** Accounts **User stories:** A1 **Blocked by:** 04
 
 ### What to build
 
@@ -50,9 +50,25 @@ Let visitors register, confirm their email, and sign in. Preserve the checkout d
 - [ ] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
 - [ ] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
 
+### Supabase setup and browser check
+
+Enable **Confirm email** in Supabase Auth. In **URL Configuration**, allow the application's `/api/auth/confirm` URL, such as `http://localhost:3000/api/auth/confirm` for local development. Set the **Confirm signup** email template to use the callback URL and token hash:
+
+```html
+<p>
+  <a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}"
+    >Confirm your email</a
+  >
+</p>
+```
+
+The app sends the callback URL with a `returnTo` query parameter. Use a test SMTP service that accepts messages for the integration tests' `test-…@example.com` addresses. See [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates) and [testing Auth flows](https://supabase.com/docs/guides/auth/testing-auth-flows).
+
+In the browser, open `/sign-in?returnTo=/checkout` and select **Create an account**. Register with an inbox you can open and check for the email prompt. Try to sign in before opening the email and check for the confirmation message. Open the email link, check that sign-in still carries the checkout destination, then sign in and confirm the browser opens `/checkout`.
+
 ## 10: Verify sign-in from checkout and sign-out from My orders
 
-**Owner:** Accounts   **User stories:** A2   **Blocked by:** 08, 09
+**Owner:** Accounts **User stories:** A2 **Blocked by:** 08, 09
 
 ### What to build
 

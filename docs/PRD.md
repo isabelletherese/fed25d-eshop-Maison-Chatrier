@@ -137,3 +137,6 @@ Real payments and fulfillment, shipping fees and delivery options, order confirm
 ## Open questions
 
 None for stage 1. Catalog chooses the launch garments, prices, photos, fit descriptions, and starting stock.
+
+## To add in a new grill-me
+
