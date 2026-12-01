@@ -34,6 +34,15 @@ The agent made collection search, category filtering, and sorting update immedia
 
 **Changes**: After review feedback, the agent aligned the three controls and added A–Z and Z–A name sorting. The mixed-case search test caught a deliberate regression, and the name-sort test failed before implementation. All 11 tests, lint, and typechecking passed. The production build failed because Turbopack could not bind a local worker port.
 
+## Ticket 03.2
+
+> /implement ticket 03.2
+
+**The answer**:
+The agent extracted a reusable garment card for the collection. Each card retains its image, name, color, SEK price, and layout. The agent verified the card details in Chrome before and after filtering and sorting.
+
+**Changes**: The agent added an integration test that checks all four details on the same card. The test failed when the color was temporarily replaced. All 12 tests, lint, and typechecking passed after restoration. The production build failed because Turbopack could not bind a local worker port.
+
 ## Ticket 04: Sign in and out
 
 > $implement ticket 04

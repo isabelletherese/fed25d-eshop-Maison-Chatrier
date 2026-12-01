@@ -203,14 +203,46 @@ Implement 03.1 first so the card can be extracted from the finished collection v
 
 ### Acceptance criteria
 
-- [ ] Open `/collection` and verify that each garment card shows the correct image, name, color, and SEK price in the existing layout.
-- [ ] Filter or sort the collection and verify that each visible card still shows the correct details for its garment.
+- [x] Open `/collection` and verify that each garment card shows the correct image, name, color, and SEK price in the existing layout.
+- [x] Filter or sort the collection and verify that each visible card still shows the correct details for its garment.
 
 ### Done when
 
 - [ ] Every criterion passes by hand in the browser, and the tests and build pass.
-- [ ] Run Vitest against the dev server. Fetch `/collection`, expect HTTP 200, and check that a garment card shows its image, name, color, and SEK price together. Temporarily remove one of those details, observe the test fail, restore it, and verify it passes.
-- [ ] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+- [x] Run Vitest against the dev server. Fetch `/collection`, expect HTTP 200, and check that a garment card shows its image, name, color, and SEK price together. Temporarily remove one of those details, observe the test fail, restore it, and verify it passes.
+- [x] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+
+### Verification
+
+Run `npm run dev` and open `/collection`. Check the image, name, color, and SEK price on all six cards. Select **Outerwear** and **Price low to high**. In Chrome, the belted wrap coat appeared first with its photo, Black color, and price of 14,900 SEK. The sculpted coat followed at 18,500 SEK.
+
+The card test failed when the color was temporarily replaced. The full suite passed after restoration and extraction.
+
+```text
+> eshop@0.1.0 test
+> vitest run
+
+RUN  v3.2.7
+Test Files  4 passed (4)
+     Tests  12 passed (12)
+```
+
+```text
+> eshop@0.1.0 build
+> next build
+
+Error [TurbopackInternalError]: Failed to write app endpoint /page
+Caused by:
+- binding to a port
+- Operation not permitted (os error 1)
+```
+
+`npm run lint` and `npx tsc --noEmit` exited with code 0.
+
+```text
+> eshop@0.1.0 lint
+> eslint
+```
 
 ## 07: Choose a size and add it to the bag
 

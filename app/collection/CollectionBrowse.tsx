@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import GarmentCard from "./GarmentCard";
 
 export type CollectionProduct = {
   slug: string;
@@ -13,10 +13,6 @@ export type CollectionProduct = {
   price_ore: number;
 };
 
-const priceInSek = new Intl.NumberFormat("en-SE", {
-  style: "currency",
-  currency: "SEK",
-});
 const nameOrder = new Intl.Collator("en", { sensitivity: "base" });
 const controlClass = "h-10 w-full min-w-0 border border-stone-300 bg-transparent px-3";
 
@@ -101,21 +97,13 @@ export default function CollectionBrowse({
       ) : (
         <ul aria-label="Garments" className="grid grid-cols-2 gap-x-4 gap-y-8 pt-6 lg:grid-cols-4">
           {matches.map((product) => (
-            <li key={product.slug}>
-              <Image
-                src={product.photo_paths[0]}
-                alt={product.name}
-                width={318}
-                height={424}
-                sizes="(min-width: 1024px) 25vw, 50vw"
-                className="aspect-[3/4] w-full bg-stone-200 object-cover"
-              />
-              <div className="mt-2 flex flex-wrap justify-between gap-x-3 text-sm">
-                <h2>{product.name}</h2>
-                <span>{priceInSek.format(product.price_ore / 100)}</span>
-              </div>
-              <p className="mt-1 text-xs text-stone-600">{product.color}</p>
-            </li>
+            <GarmentCard
+              key={product.slug}
+              imageSrc={product.photo_paths[0]}
+              name={product.name}
+              color={product.color}
+              priceOre={product.price_ore}
+            />
           ))}
         </ul>
       )}

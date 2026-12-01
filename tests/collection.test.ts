@@ -29,6 +29,21 @@ test("C2: the collection shows the six launch garments in curated order", async 
   ]);
 });
 
+test("C2: a garment card shows its image, name, color, and SEK price together", async () => {
+  const html = await getCollection({ category: "outerwear", sort: "price-asc" });
+  const cards = Array.from(html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g), ([, card]) => card);
+  const coat = cards.find((card) => card.includes("<h2>The belted wrap coat</h2>"));
+
+  expect(coat).toBeDefined();
+  const image = coat?.match(/<img\b[^>]*>/)?.[0] ?? "";
+  expect(image).toContain('alt="The belted wrap coat"');
+  const source = image.match(/\ssrc="([^"]+)"/)?.[1] ?? "";
+  const imageUrl = new URL(source, "http://localhost");
+  expect(imageUrl.searchParams.get("url") ?? imageUrl.pathname).toBe("/catalog/coat.jpg");
+  expect(coat).toContain(">Black</p>");
+  expect(coat).toMatch(/>14\s900,00\s(?:kr|SEK)<\/span>/);
+});
+
 describe("C2: collection controls", () => {
   const prefix = `test-${randomUUID()}`;
   const lowerPrice = `${prefix} coat lower`;
