@@ -6,24 +6,24 @@ Maison Chatrier is a fictional high-fashion boutique for shoppers discovering it
 
 ## Users
 
-| Who | What they can do |
-| --- | --- |
-| Visitor | Browse, search, filter and sort the collection, view a product, manage a shopping bag, and register or sign in. |
+| Who               | What they can do                                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Visitor           | Browse, search, filter and sort the collection, view a product, manage a shopping bag, and register or sign in.  |
 | Signed-in shopper | Do everything a visitor can do, place a demo order, view their own confirmation and order history, and sign out. |
 
 ## Pages
 
-| URL | What it shows | Who can see it |
-| --- | --- | --- |
-| `/` | Maison Chatrier, an entry to the collection, and the service strip. | Everyone |
-| `/collection` | Six pieces with live name search, category filtering, and price sorting. The URL preserves the current view. | Everyone |
-| `/products/[slug]` | Photos, price in SEK, fit description, size availability, and add to bag. | Everyone |
-| `/bag` | Selected pieces and sizes, quantities, total, a link to checkout, and the service strip. | Everyone |
-| `/sign-up` | Email and password registration and the email confirmation prompt. | Everyone |
-| `/sign-in` | Email and password sign-in. | Everyone |
-| `/checkout` | Order review and Swedish delivery address form. | Signed-in shoppers |
-| `/orders/[id]` | Confirmation with the order number, items, and total. | Shopper who placed the order |
-| `/orders` | My orders, with the shopper's purchases and their current demo statuses. | Signed-in shoppers |
+| URL                | What it shows                                                                                                | Who can see it               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| `/`                | Maison Chatrier, an entry to the collection, and the service strip.                                          | Everyone                     |
+| `/collection`      | Six pieces with live name search, category filtering, and price sorting. The URL preserves the current view. | Everyone                     |
+| `/products/[slug]` | Photos, price in SEK, fit description, size availability, and add to bag.                                    | Everyone                     |
+| `/bag`             | Selected pieces and sizes, quantities, total, a link to checkout, and the service strip.                     | Everyone                     |
+| `/sign-up`         | Email and password registration and the email confirmation prompt.                                           | Everyone                     |
+| `/sign-in`         | Email and password sign-in.                                                                                  | Everyone                     |
+| `/checkout`        | Order review and Swedish delivery address form.                                                              | Signed-in shoppers           |
+| `/orders/[id]`     | Confirmation with the order number, items, and total.                                                        | Shopper who placed the order |
+| `/orders`          | My orders, with the shopper's purchases and their current demo statuses.                                     | Signed-in shoppers           |
 
 ## User stories
 
@@ -63,8 +63,8 @@ As a visitor, I want to register with my email and password, so that I can place
 As a shopper, I want to sign in when I am ready to check out and sign out when I finish, so that I can use my account and keep my orders private.
 
 - [ ] Open checkout while signed out, sign in, and return to checkout with the bag intact.
-- [ ] Enter incorrect credentials and see a clear error.
-- [ ] Sign out and open My orders. Sign-in is required.
+- [x] Enter incorrect credentials and see a clear error.
+- [x] Sign out and open My orders. Sign-in is required.
 
 ### Orders (O)
 
@@ -96,12 +96,12 @@ As a signed-in shopper, I want to see my past demo orders and their statuses, so
 - [ ] Select an order and see its confirmation. A shopper with no orders sees an empty state.
 - [ ] Open or refresh My orders and see the status for the elapsed time since the order was placed.
 
-| Time since placement | Status |
-| --- | --- |
-| Under 1 hour | Order placed |
-| 1 hour to under 3 hours | Processing |
-| 3 hours to under 24 hours | Shipped |
-| 24 hours or more | Delivered |
+| Time since placement      | Status       |
+| ------------------------- | ------------ |
+| Under 1 hour              | Order placed |
+| 1 hour to under 3 hours   | Processing   |
+| 3 hours to under 24 hours | Shipped      |
+| 24 hours or more          | Delivered    |
 
 **O5. See the boutique’s services**
 
@@ -111,32 +111,32 @@ As a shopper, I want to see the boutique’s delivery, returns, and assistance i
 - [ ] Open the shopping bag with an item and see the same strip directly above the footer. Remove the last item and verify that the strip is still visible alongside the empty-bag message.
 - [ ] On both pages, read these three informational items in order. The strip has no links or buttons.
 
-  | Heading | Description |
-  | --- | --- |
+  | Heading                | Description                           |
+  | ---------------------- | ------------------------------------- |
   | Complimentary Delivery | On every order, beautifully packaged. |
-  | Thoughtful Returns | Within 30 days, at your leisure. |
-  | Personal Assistance | A dedicated advisor, just for you. |
+  | Thoughtful Returns     | Within 30 days, at your leisure.      |
+  | Personal Assistance    | A dedicated advisor, just for you.    |
 
 ## The API
 
-| Method | Route | Takes | Who may call it | Status codes |
-| --- | --- | --- | --- | --- |
-| POST | `/api/auth/sign-up` | Email, password, optional checkout return destination | Visitor | 202 accepted, 400 registration failed |
-| GET | `/api/auth/confirm` | Supabase confirmation token and optional checkout return destination | Visitor with confirmation link | 303 redirect to sign-in, 400 invalid confirmation |
-| POST | `/api/auth/sign-in` | Email, password, optional checkout return destination | Visitor | 200 signed in, 401 sign-in failed |
-| POST | `/api/auth/sign-out` | Current session | Signed-in shopper | 204 signed out |
-| POST | `/api/bag/quote` | Product-size IDs and quantities from the browser bag | Everyone | 200 bag lines with current prices and total |
-| POST | `/api/orders` | Product-size IDs, quantities, full name, street address, postcode, and city | Signed-in shopper | 201 created with confirmation URL, 400 missing required field, 401 sign-in required, 409 insufficient stock with affected line |
+| Method | Route                | Takes                                                                       | Who may call it                | Status codes                                                                                                                   |
+| ------ | -------------------- | --------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| POST   | `/api/auth/sign-up`  | Email, password, optional checkout return destination                       | Visitor                        | 202 accepted, 400 registration failed                                                                                          |
+| GET    | `/api/auth/confirm`  | Supabase confirmation token and optional checkout return destination        | Visitor with confirmation link | 303 redirect to sign-in, 400 invalid confirmation                                                                              |
+| POST   | `/api/auth/sign-in`  | Email, password, optional checkout return destination                       | Visitor                        | 200 signed in, 401 sign-in failed                                                                                              |
+| POST   | `/api/auth/sign-out` | Current session                                                             | Signed-in shopper              | 204 signed out                                                                                                                 |
+| POST   | `/api/bag/quote`     | Product-size IDs and quantities from the browser bag                        | Everyone                       | 200 bag lines with current prices and total                                                                                    |
+| POST   | `/api/orders`        | Product-size IDs, quantities, full name, street address, postcode, and city | Signed-in shopper              | 201 created with confirmation URL, 400 missing required field, 401 sign-in required, 409 insufficient stock with affected line |
 
 ## Touchpoints
 
-| What | Who builds it | Who uses it | Agreement |
-| --- | --- | --- | --- |
-| Product size and availability | Catalog | Orders | Every garment and size combination has a stable ID. Orders uses it to look up the garment, SEK price, and stock. |
-| Add to bag | Orders | Catalog | The product page passes the selected product-size ID and quantity to the browser bag. |
-| Service strip | Orders | Catalog | The homepage and shopping bag display the same shared strip with the copy in O5. |
-| Session and checkout return | Accounts | Orders | The server can identify the signed-in shopper. Sign-up, confirmation and sign-in preserve the checkout return destination when applicable. |
-| Order placement and confirmation | Orders | Orders | Validate availability, save the order and its item snapshots, and decrement stock in one transaction. Confirmation and history use the signed-in shopper's identity. |
+| What                             | Who builds it | Who uses it | Agreement                                                                                                                                                            |
+| -------------------------------- | ------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product size and availability    | Catalog       | Orders      | Every garment and size combination has a stable ID. Orders uses it to look up the garment, SEK price, and stock.                                                     |
+| Add to bag                       | Orders        | Catalog     | The product page passes the selected product-size ID and quantity to the browser bag.                                                                                |
+| Service strip                    | Orders        | Catalog     | The homepage and shopping bag display the same shared strip with the copy in O5.                                                                                     |
+| Session and checkout return      | Accounts      | Orders      | The server can identify the signed-in shopper. Sign-up, confirmation and sign-in preserve the checkout return destination when applicable.                           |
+| Order placement and confirmation | Orders        | Orders      | Validate availability, save the order and its item snapshots, and decrement stock in one transaction. Confirmation and history use the signed-in shopper's identity. |
 
 ## Testing
 
@@ -158,3 +158,6 @@ None for stage 1. Catalog chooses the launch garments, prices, photos, fit descr
 
 ## To add in a new grill-me
 
+## To add before deadline
+
+Enable the email-confirmation link on Supabase and check that it's required when creating account from /sign-up and also from creating an acount from /checkout.

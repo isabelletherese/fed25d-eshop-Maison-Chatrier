@@ -1,6 +1,14 @@
 import { cookies } from "next/headers";
+import { sql } from "@/lib/db";
 
 export const SESSION_COOKIE = "maison-session";
+
+export async function accountExists(email: string) {
+  const [account] = await sql`
+    select 1 from auth.users where lower(email) = ${email.trim().toLowerCase()} limit 1
+  `;
+  return Boolean(account);
+}
 
 export function authRequest(path: string, options?: RequestInit) {
   const headers = new Headers(options?.headers);

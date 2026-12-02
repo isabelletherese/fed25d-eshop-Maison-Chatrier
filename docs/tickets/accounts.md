@@ -10,6 +10,7 @@ Let shoppers sign in and out and give Orders a shared way to identify the signed
 
 - [x] Open sign-in with checkout as the return destination. Sign in and confirm the browser opens checkout and keeps the bag intact.
 - [x] Enter incorrect credentials and see a clear error.
+- [ ] Try to sign in with an unregistered email address and see “No account found with this email. Please create an account.”
 - [x] Sign in and see **My account**. Select **Sign out** and see the sign-in form again.
 
 ### Done when
@@ -40,9 +41,10 @@ Let visitors register, confirm their email, and sign in. Preserve the checkout d
 
 ### Acceptance criteria
 
-- [ ] Register and see a prompt to check email. Confirm the address using the email link, then sign in with the registered credentials.
-- [ ] Try to sign in before confirming the email and see a message to confirm it first.
-- [ ] Start registration with checkout as the return destination and verify the confirmation flow preserves it.
+- [x] Register and see a prompt to check email. Confirm the address using the email link, then sign in with the registered credentials.
+- [x] Try to sign in before confirming the email and see a message to confirm it first.
+- [x] Try to register with an email address that is already registered and see “An account with this email already exists. Please sign in.”
+- [x] Start registration with checkout as the return destination and verify the confirmation flow preserves it.
 
 ### Done when
 
@@ -77,7 +79,7 @@ Verify that the sign-in and sign-out flows from ticket 04 work with the checkout
 ### Acceptance criteria
 
 - [ ] Open checkout while signed out, sign in, and return to checkout with the bag intact.
-- [ ] Sign out and open My orders. Sign-in is required.
+- [x] Sign out and open My orders. Sign-in is required.
 
 ### Done when
 

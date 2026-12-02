@@ -11,9 +11,18 @@ function signIn(email: string, password: string) {
 }
 
 test("A2 rejects incorrect credentials with a clear message", async () => {
-  const response = await signIn("test-invalid@example.com", "incorrect-password");
+  const response = await signIn(process.env.TEST_USER_EMAIL!, "incorrect-password");
   expect(response.status).toBe(401);
   expect(await response.json()).toEqual({ error: "Incorrect email or password." });
+});
+
+test("A2 prompts shoppers with an unregistered email to create an account", async () => {
+  const email = `test-unregistered-${crypto.randomUUID()}@example.com`;
+  const response = await signIn(email, "incorrect-password");
+  expect(response.status).toBe(401);
+  expect(await response.json()).toEqual({
+    error: "No account found with this email. Please create an account.",
+  });
 });
 
 test("A2 requires a valid session to sign out", async () => {

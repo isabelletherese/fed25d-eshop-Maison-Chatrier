@@ -53,6 +53,25 @@ The agent planned and built sign-in and sign-out for shoppers. It tested that a 
 **Changes**:
 We clarified that Orders will connect the shopping bag to checkout sign-in in ticket 08. We also reran the ticket 04 tests and reviewed the code, which showed that sign-out still needs to check whether the shopper is signed in.
 
+- Sign-in now shows “No account found with this email. Please create an account.” for an unregistered address. The integration tests check this message and the existing incorrect-password message separately.
+
+## Ticket 05: Register and confirm an email
+
+> implement ticket 5
+
+**The answers**
+
+The branch already had registration, email confirmation, and sign-in. Registration prompts shoppers to check their email, and the confirmation route carries the checkout destination back to sign-in. The integration test for an invalid confirmation link passed.
+
+**The Changes**
+
+After feedback, the agent updated the sign-in alert and its integration test to use “Please check your email to confirm the sign-up”. The signup test first hit the Supabase email sending limit. With email confirmation disabled, signup succeeded and immediate sign-in returned HTTP 200, so the test stopped before checking the alert. The full suite reported 21 passed and two failed, including the collection image test. This turned out to be because of a work in progress on the cataloge-branch.
+Lint passed. Turbopack could not bind a local worker port during the build. Browser verification of the email link and the new alert is still pending and needs to be checked after the limit has exceeded.
+
+- The signup form now shows “An account with this email already exists. Please sign in.” when the address is already registered. The integration test checks the message using the same address in uppercase.
+
+- The npm run build didn't work through Codex and caused the Turbopack to fail. Made it manually through a new terminal succsesfully.
+
 ## Ticket 06
 
 > $implement ticket 06

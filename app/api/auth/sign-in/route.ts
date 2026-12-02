@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { authRequest, SESSION_COOKIE } from "@/lib/supabase/session";
+import { accountExists, authRequest, SESSION_COOKIE } from "@/lib/supabase/session";
 
 export async function POST(request: Request) {
   const { email, password, returnTo } = await request.json();
@@ -11,8 +11,11 @@ export async function POST(request: Request) {
 
   if (!response.ok) {
     const { error_code } = await response.json();
+    if (error_code === "invalid_credentials" && typeof email === "string" && !(await accountExists(email))) {
+      return Response.json({ error: "No account found with this email. Please create an account." }, { status: 401 });
+    }
     const error = error_code === "email_not_confirmed"
-      ? "Confirm your email before signing in."
+      ? "Please check your email to confirm the sign-up"
       : "Incorrect email or password.";
     return Response.json({ error }, { status: 401 });
   }
