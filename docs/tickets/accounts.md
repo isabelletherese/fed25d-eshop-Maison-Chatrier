@@ -48,9 +48,9 @@ Let visitors register, confirm their email, and sign in. Preserve the checkout d
 
 ### Done when
 
-- [ ] Every criterion passes, checked by hand, and the tests and the build pass.
-- [ ] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
-- [ ] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+- [x] Every criterion passes, checked by hand, and the tests and the build pass.
+- [x] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
+- [x] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
 
 ### Supabase setup and browser check
 
@@ -78,10 +78,42 @@ Verify that the sign-in and sign-out flows from ticket 04 work with the checkout
 
 ### Acceptance criteria
 
-- [ ] Open checkout while signed out, sign in, and return to checkout with the bag intact.
+- [x] Open checkout while signed out, sign in, and return to checkout with the bag intact.
 - [x] Sign out and open My orders. Sign-in is required.
 
 ### Done when
 
-- [ ] Verify both flows by hand in the browser, and confirm the tests and build pass.
+- [x] Verify both flows by hand in the browser, and confirm the tests and build pass.
 - [ ] Verify the signed-out redirects through the checkout and My orders page URLs in Vitest. Observe the test fail when the covered behavior is temporarily broken, then restore it and verify it passes.
+
+## Other checks (make a ticket of this before working on it)
+
+Sign in from /sign-in:
+[x]Sign in with unregistered email -> No account found with this email. Please create an account.
+[x]Sign in with Incorrect email or password. -> Incorrect email or password
+[ ] Inkludera ett @ i e-postadressen (ändra alert till engelska)
+
+Create account from /sign-up:
+[x]Create with already registered email -> An account with this email already exists. Please sign in.
+[ ]Create new account. Check when limit for confirm emails are restored that the link works.
+[ ]Inkludera ett @ i e-postadressen (ändra alert till engelska)
+
+Create account from /sign-in?returnTo=/checkout:
+[x] Sign in with existing account
+[ ] Check that return to checkout works even if you create a new account.
+
+[ ] Supabase setup and browser check
+
+Enable **Confirm email** in Supabase Auth. In **URL Configuration**, allow the application's `/api/auth/confirm` URL, such as `http://localhost:3000/api/auth/confirm` for local development. Set the **Confirm signup** email template to use the callback URL and token hash:
+
+```html
+<p>
+  <a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}"
+    >Confirm your email</a
+  >
+</p>
+```
+
+The app sends the callback URL with a `returnTo` query parameter. Use a test SMTP service that accepts messages for the integration tests' `test-…@example.com` addresses. See [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates) and [testing Auth flows](https://supabase.com/docs/guides/auth/testing-auth-flows).
+
+In the browser, open `/sign-in?returnTo=/checkout` and select **Create an account**. Register with an inbox you can open and check for the email prompt. Try to sign in before opening the email and check for the confirmation message. Open the email link, check that sign-in still carries the checkout destination, then sign in and confirm the browser opens `/checkout`.

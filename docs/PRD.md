@@ -160,4 +160,5 @@ None for stage 1. Catalog chooses the launch garments, prices, photos, fit descr
 
 ## To add before deadline
 
-Enable the email-confirmation link on Supabase and check that it's required when creating account from /sign-up and also from creating an acount from /checkout.
+Account: Enable the email-confirmation link on Supabase and check that it's required when creating account from /sign-up and also from creating an acount from /checkout.
+
