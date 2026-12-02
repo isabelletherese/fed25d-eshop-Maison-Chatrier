@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import ServiceStrip from "./_components/ServiceStrip";
 
 export default function Home() {
   return (
@@ -36,6 +37,34 @@ export default function Home() {
           Maison Chatrier brings precise tailoring and effortless form together
           in pieces made to be lived in, kept, and loved.
         </p>
+      </section>
+      <ServiceStrip />
+      <section aria-labelledby="newsletter-title" className="bg-[#191f21] text-white">
+        <div className="mx-auto grid max-w-screen-2xl gap-8 px-5 pb-20 pt-12 sm:px-16 lg:grid-cols-[5fr_3fr]">
+          <div>
+            <h2 id="newsletter-title" className="font-serif text-4xl sm:text-[2.5rem]">
+              A letter from Maison
+            </h2>
+            <p className="mt-3 text-[0.8125rem]">
+              New collections, intimate stories, and invitations. Occasionally, thoughtfully.
+            </p>
+          </div>
+          <div className="lg:pt-6">
+            <div className="flex items-center justify-between gap-4 border-b border-white/60 pb-5">
+              <input
+                type="email"
+                aria-label="Your email address"
+                placeholder="Your email address"
+                disabled
+                className="min-w-0 flex-1 text-[0.8125rem] placeholder:text-white"
+              />
+              <button type="button" disabled className="pr-3 text-[0.625rem] uppercase">
+                Subscribe <span aria-hidden="true">→</span>
+              </button>
+            </div>
+            <p className="mt-5 text-[0.625rem]">By subscribing, you agree to our Privacy Policy.</p>
+          </div>
+        </div>
       </section>
     </main>
   );

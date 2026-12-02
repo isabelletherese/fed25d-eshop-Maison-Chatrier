@@ -98,17 +98,24 @@ Show the same informational strip on the homepage and shopping bag so shoppers c
 
 ### Acceptance criteria
 
-- [ ] Open the homepage and see the service strip directly above the newsletter.
-- [ ] Open the shopping bag with an item and see the same strip directly above the footer. Remove the last item and verify that the strip is still visible alongside the empty-bag message.
-- [ ] On both pages, read these three informational items in order. The strip has no links or buttons.
+- [x] Open the homepage and see the service strip directly above the newsletter.
+- [x] Open the shopping bag with an item and see the same strip directly above the footer. Remove the last item and verify that the strip is still visible alongside the empty-bag message.
+- [x] On both pages, read these three informational items in order. The strip has no links or buttons.
 
-  | Heading | Description |
-  | --- | --- |
+  | Heading                | Description                           |
+  | ---------------------- | ------------------------------------- |
   | Complimentary Delivery | On every order, beautifully packaged. |
-  | Thoughtful Returns | Within 30 days, at your leisure. |
-  | Personal Assistance | A dedicated advisor, just for you. |
+  | Thoughtful Returns     | Within 30 days, at your leisure.      |
+  | Personal Assistance    | A dedicated advisor, just for you.    |
 
 ### Done when
 
-- [ ] Every criterion passes, checked by hand, and the tests, build, and lint pass.
-- [ ] Fetch `/` and `/bag` in Vitest against the dev server. Check that both respond with 200 and show all three headings and descriptions in order. Temporarily break the covered behavior, confirm the test fails, then restore it and confirm the test passes.
+- [x] Every criterion passes, checked by hand, and the tests, build, and lint pass.
+- [x] Fetch `/` and `/bag` in Vitest against the dev server. Check that both respond with 200 and show all three headings and descriptions in order. Temporarily break the covered behavior, confirm the test fails, then restore it and confirm the test passes.
+
+### Verification notes
+
+- Compared the strip with the homepage and shopping bag mockups in Chrome at 1440 px. At 390 px, the services stack in order without horizontal overflow. Seeded one available size in an isolated browser profile, clicked Remove in the bag, and confirmed the strip stayed visible with the empty-bag message.
+- The newsletter controls are visual only, as approved. The strip uses the storefront's existing typography and colors.
+- Both integration tests failed when Thoughtful Returns was temporarily changed to Returns and passed after the original heading was restored.
+- Build and lint passed. The full suite reported 22 passed and one failed. The existing registration test expected HTTP 401 before email confirmation and received HTTP 200.

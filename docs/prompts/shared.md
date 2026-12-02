@@ -88,3 +88,12 @@ The agent built checkout and private order confirmation. Shoppers can order as g
 The agent built a private My orders page for signed-in shoppers. It shows their orders newest first with the order number, date, total in SEK, and a status based on the time since placement. Shoppers can open an order confirmation and see an empty state when they have no orders.
 
 **Changes**: The agent adapted the My account mockup and checked the order history in Chrome. The order history test, build, and lint passed. The existing registration test failed.
+
+## Ticket 11
+
+> $implement ticket 11
+
+**The answer**:
+The agent added the same service strip to the homepage and shopping bag. It shows delivery, returns, and personal assistance above the homepage newsletter and above the shopping bag footer, even when the bag is empty.
+
+**Changes**: After approval, the agent added a visual-only newsletter section to match the homepage mockup. The agent compared both pages with the mockups in Chrome, checked the mobile layout, and removed the last item from the bag. Both integration tests failed when a heading was changed and passed after it was restored. Build and lint passed. The full suite reported 22 passed and one failed. The existing registration test expected HTTP 401 before email confirmation and received HTTP 200. The commit is pending owner review.
