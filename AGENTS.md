@@ -46,7 +46,16 @@ The stakeholder fixed these requirements. Don't ask about them, and don't change
 
 ## Look
 
-- The design is in `docs/design/`: a graphic profile, and mockups of the pages where the group made them. Match the look. What the app does comes from the PRD: where the design leaves something out or differs, the PRD wins, and the developer decides the details while building the ticket
+- The design is in `docs/design/`: a graphic profile, and mockups of the pages where the group made them. What the app does comes from the PRD: where the design leaves something out or differs, the PRD wins, and the developer decides the details while building the ticket
+
+### Design Fidelity and Visual Verification
+
+- Treat the reference mockups as the source of truth for the UI. Before implementing, review the relevant mockup and identify every visible element and design detail
+- Match the layout, component placement, alignment, spacing, typography, colours, sizing, icons and text. Get approval before omitting, simplifying, repositioning or redesigning any element shown in the mockup
+- Reuse existing components and design tokens where appropriate. Ask for clarification when a design detail is ambiguous
+- As part of the manual browser check under Verify, open the implemented page and compare it directly with the reference mockup before completing the ticket. Check each visible element individually, correct discrepancies within the ticket's scope and verify responsive behaviour where applicable
+- Document any intentional deviations and any elements deferred because they depend on other tickets
+- A UI-related ticket is complete only after visual verification and passing tests, lint and build
 
 ## Working on a ticket
 
