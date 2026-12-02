@@ -117,3 +117,27 @@ Enable **Confirm email** in Supabase Auth. In **URL Configuration**, allow the a
 The app sends the callback URL with a `returnTo` query parameter. Use a test SMTP service that accepts messages for the integration tests' `test-…@example.com` addresses. See [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates) and [testing Auth flows](https://supabase.com/docs/guides/auth/testing-auth-flows).
 
 In the browser, open `/sign-in?returnTo=/checkout` and select **Create an account**. Register with an inbox you can open and check for the email prompt. Try to sign in before opening the email and check for the confirmation message. Open the email link, check that sign-in still carries the checkout destination, then sign in and confirm the browser opens `/checkout`.
+
+## 12: View My account
+
+**Owner:** Accounts **User stories:** A3 **Blocked by:** 04, 09
+
+### What to build
+
+Give signed-in shoppers a private account overview based on the My account mockup. Show the account email, available delivery details from the latest own order, and a preview of recent purchases. Use the existing order history rules for ownership, totals, and statuses. The profile, address book, and wishlist controls are deferred. Keep the contact and care sections as text until their destinations exist.
+
+### Acceptance criteria
+
+- [ ] Select **Account** in the header or sign in normally and arrive at `/account`. Signing in from checkout still returns to `/checkout`.
+- [ ] Open `/account` signed out and land on `/sign-in`. Select **Sign out** from My account and verify that visiting `/account` again requires sign-in.
+- [ ] Open **Your profile** and see the account email. If available, see the name and phone labelled as details from the latest own order and its delivery address under **Last shipping address**.
+- [ ] Open My account with no orders and see **Welcome back.**, **No shipping address yet.**, and an empty **Previous purchases** section.
+- [ ] Open **Previous purchases** and see up to two own orders, newest first, with product photos, names, item counts, order numbers, dates, current demo statuses, and totals in SEK.
+- [ ] Select **View order** to open its confirmation. Select **My orders** or **View all orders** to open the full history.
+- [ ] Compare the page with the My account mockup. On desktop, see the account sidebar and two profile cards side by side. On mobile, see the menu above the content and the cards stacked. The page uses the shared storefront header and footer and shows the contact and care sections as text.
+
+### Done when
+
+- [ ] Every criterion passes by hand in the browser. Compare the desktop and mobile layouts against the mockup and document the agreed deviations.
+- [ ] Vitest checks access to `/account`, the empty state, the two latest own orders, and both sign-in destinations. Observe a test fail with the covered behavior temporarily broken, then restore it and verify it passes.
+- [ ] Record passing results for `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.

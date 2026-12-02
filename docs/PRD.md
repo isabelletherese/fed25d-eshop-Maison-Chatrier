@@ -21,6 +21,7 @@ Maison Chatrier is a fictional high-fashion boutique for shoppers discovering it
 | `/bag`             | Selected pieces and sizes, quantities, total, a link to checkout, and the service strip.                     | Everyone                     |
 | `/sign-up`         | Email and password registration and the email confirmation prompt.                                           | Everyone                     |
 | `/sign-in`         | Email and password sign-in.                                                                                  | Everyone                     |
+| `/account`         | My account, with profile details, last shipping address, and the two most recent purchases.                  | Signed-in shoppers           |
 | `/checkout`        | Order review and Swedish delivery address form.                                                              | Signed-in shoppers           |
 | `/orders/[id]`     | Confirmation with the order number, items, and total.                                                        | Shopper who placed the order |
 | `/orders`          | My orders, with the shopper's purchases and their current demo statuses.                                     | Signed-in shoppers           |
@@ -65,6 +66,18 @@ As a shopper, I want to sign in when I am ready to check out and sign out when I
 - [ ] Open checkout while signed out, sign in, and return to checkout with the bag intact.
 - [x] Enter incorrect credentials and see a clear error.
 - [x] Sign out and open My orders. Sign-in is required.
+
+**A3. View My account**
+
+As a signed-in shopper, I want to see my account details and recent purchases, so that I can find my orders and see the delivery details I last used.
+
+- [ ] Select **Account** in the header or sign in normally and arrive at `/account`. Signing in from checkout still returns to `/checkout`.
+- [ ] Open `/account` signed out and land on `/sign-in`. Select **Sign out** from My account and verify that visiting `/account` again requires sign-in.
+- [ ] Open **Your profile** and see the account email. If available, see the name and phone labelled as details from the latest own order and its delivery address under **Last shipping address**.
+- [ ] Open My account with no orders and see **Welcome back.**, **No shipping address yet.**, and an empty **Previous purchases** section.
+- [ ] Open **Previous purchases** and see up to two own orders, newest first, with product photos, names, item counts, order numbers, dates, current demo statuses, and totals in SEK.
+- [ ] Select **View order** to open its confirmation. Select **My orders** or **View all orders** to open the full history.
+- [ ] Compare the page with the My account mockup. On desktop, see the account sidebar and two profile cards side by side. On mobile, see the menu above the content and the cards stacked. The page uses the shared storefront header and footer and shows the contact and care sections as text.
 
 ### Orders (O)
 
@@ -137,6 +150,7 @@ As a shopper, I want to see the boutique’s delivery, returns, and assistance i
 | Service strip                    | Orders        | Catalog     | The homepage and shopping bag display the same shared strip with the copy in O5.                                                                                     |
 | Session and checkout return      | Accounts      | Orders      | The server can identify the signed-in shopper. Sign-up, confirmation and sign-in preserve the checkout return destination when applicable.                           |
 | Order placement and confirmation | Orders        | Orders      | Validate availability, save the order and its item snapshots, and decrement stock in one transaction. Confirmation and history use the signed-in shopper's identity. |
+| Account order preview | Orders | Accounts | My account uses the same shopper ownership, order details, totals, and demo status rules as My orders. Guest orders stay outside the signed-in shopper's preview. |
 
 ## Testing
 
@@ -144,6 +158,7 @@ As a shopper, I want to see the boutique’s delivery, returns, and assistance i
 - Check homepage navigation, collection URLs with combined search and category, both price sorts, empty results, garment card details, product details, and sold-out sizes. In the browser, verify that collection controls update results immediately, clearing the search preserves the other selections, shared URLs and reloads restore selections, and **Back** returns to the previous page.
 - For O5, fetch `/` and `/bag` and check for a 200 response and all three headings and descriptions in order. In the browser, check placement against the mockups and confirm that the strip is visible with items in the bag and after removing the last item.
 - Check registration, unconfirmed and incorrect sign-in, checkout return, and sign-out. Use the browser for the email link and for bag persistence across refresh and sign-in.
+- For A3, fetch `/account` to verify sign-in is required and check the profile, empty state, and two most recent own purchases with test-created orders. Check the standard and checkout sign-in destinations through `/api/auth/sign-in`. In the browser, compare desktop and mobile against the My account mockup and verify the order links and sign-out.
 - Check bag quotes, successful order placement, missing address fields, and insufficient stock with no partial order or stock changes. Check the confirmation snapshot and access to another shopper's order.
 - Check that My orders shows only the signed-in shopper's orders in newest-first order, including the four status windows. Use orders with controlled placement times to test the thresholds without waiting.
 - Load test configuration through Vite's `loadEnv`. Use the configured test customer for sign-in and isolate test-created records with `test-…` names. Remove only records created by the test in `afterAll`.
@@ -151,6 +166,8 @@ As a shopper, I want to see the boutique’s delivery, returns, and assistance i
 ## Out of scope
 
 Real payments and fulfillment, shipping fees and delivery options, order confirmation emails, password reset, profile editing, saved addresses, wishlists, and an admin panel.
+
+My account defers the Personal details, Address book, Wishlist, Edit, and Manage your details controls until those features are available. Links from the contact and care sections are deferred until those destinations exist.
 
 ## Open questions
 
