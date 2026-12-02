@@ -15,10 +15,10 @@ Maison Chatrier is a fictional high-fashion boutique for shoppers discovering it
 
 | URL | What it shows | Who can see it |
 | --- | --- | --- |
-| `/` | Maison Chatrier and an entry to the collection. | Everyone |
+| `/` | Maison Chatrier, an entry to the collection, and the service strip. | Everyone |
 | `/collection` | Six pieces with live name search, category filtering, and price sorting. The URL preserves the current view. | Everyone |
 | `/products/[slug]` | Photos, price in SEK, fit description, size availability, and add to bag. | Everyone |
-| `/bag` | Selected pieces and sizes, quantities, total, and a link to checkout. | Everyone |
+| `/bag` | Selected pieces and sizes, quantities, total, a link to checkout, and the service strip. | Everyone |
 | `/sign-up` | Email and password registration and the email confirmation prompt. | Everyone |
 | `/sign-in` | Email and password sign-in. | Everyone |
 | `/checkout` | Order review and Swedish delivery address form. | Signed-in shoppers |
@@ -103,6 +103,20 @@ As a signed-in shopper, I want to see my past demo orders and their statuses, so
 | 3 hours to under 24 hours | Shipped |
 | 24 hours or more | Delivered |
 
+**O5. See the boutique’s services**
+
+As a shopper, I want to see the boutique’s delivery, returns, and assistance information while browsing and reviewing my bag, so that I know what service to expect.
+
+- [ ] Open the homepage and see the service strip directly above the newsletter.
+- [ ] Open the shopping bag with an item and see the same strip directly above the footer. Remove the last item and verify that the strip is still visible alongside the empty-bag message.
+- [ ] On both pages, read these three informational items in order. The strip has no links or buttons.
+
+  | Heading | Description |
+  | --- | --- |
+  | Complimentary Delivery | On every order, beautifully packaged. |
+  | Thoughtful Returns | Within 30 days, at your leisure. |
+  | Personal Assistance | A dedicated advisor, just for you. |
+
 ## The API
 
 | Method | Route | Takes | Who may call it | Status codes |
@@ -120,6 +134,7 @@ As a signed-in shopper, I want to see my past demo orders and their statuses, so
 | --- | --- | --- | --- |
 | Product size and availability | Catalog | Orders | Every garment and size combination has a stable ID. Orders uses it to look up the garment, SEK price, and stock. |
 | Add to bag | Orders | Catalog | The product page passes the selected product-size ID and quantity to the browser bag. |
+| Service strip | Orders | Catalog | The homepage and shopping bag display the same shared strip with the copy in O5. |
 | Session and checkout return | Accounts | Orders | The server can identify the signed-in shopper. Sign-up, confirmation and sign-in preserve the checkout return destination when applicable. |
 | Order placement and confirmation | Orders | Orders | Validate availability, save the order and its item snapshots, and decrement stock in one transaction. Confirmation and history use the signed-in shopper's identity. |
 
@@ -127,6 +142,7 @@ As a signed-in shopper, I want to see my past demo orders and their statuses, so
 
 - Run Vitest 3 integration tests against the dev server. Use the Route Handler when the story has one and fetch the page by URL for page behavior. Verify the response status and what the response or page shows. Check each ticket by hand in a browser as well, and demonstrate that its integration test fails when the covered behavior is broken.
 - Check homepage navigation, collection URLs with combined search and category, both price sorts, empty results, garment card details, product details, and sold-out sizes. In the browser, verify that collection controls update results immediately, clearing the search preserves the other selections, shared URLs and reloads restore selections, and **Back** returns to the previous page.
+- For O5, fetch `/` and `/bag` and check for a 200 response and all three headings and descriptions in order. In the browser, check placement against the mockups and confirm that the strip is visible with items in the bag and after removing the last item.
 - Check registration, unconfirmed and incorrect sign-in, checkout return, and sign-out. Use the browser for the email link and for bag persistence across refresh and sign-in.
 - Check bag quotes, successful order placement, missing address fields, and insufficient stock with no partial order or stock changes. Check the confirmation snapshot and access to another shopper's order.
 - Check that My orders shows only the signed-in shopper's orders in newest-first order, including the four status windows. Use orders with controlled placement times to test the thresholds without waiting.

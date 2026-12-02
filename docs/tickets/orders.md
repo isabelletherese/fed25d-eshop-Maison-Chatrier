@@ -77,3 +77,28 @@ Give signed-in shoppers a private order history with links to confirmations. Cal
 
 - [ ] Every criterion passes, checked by hand, and the tests and the build pass.
 - [ ] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
+
+## 11: Show the boutique’s services on the homepage and shopping bag
+
+**Owner:** Orders **User stories:** O5 **Blocked by:** 02, 06
+
+### What to build
+
+Show the same informational strip on the homepage and shopping bag so shoppers can read about delivery, returns, and personal assistance. Keep it visible when the bag is empty.
+
+### Acceptance criteria
+
+- [ ] Open the homepage and see the service strip directly above the newsletter.
+- [ ] Open the shopping bag with an item and see the same strip directly above the footer. Remove the last item and verify that the strip is still visible alongside the empty-bag message.
+- [ ] On both pages, read these three informational items in order. The strip has no links or buttons.
+
+  | Heading | Description |
+  | --- | --- |
+  | Complimentary Delivery | On every order, beautifully packaged. |
+  | Thoughtful Returns | Within 30 days, at your leisure. |
+  | Personal Assistance | A dedicated advisor, just for you. |
+
+### Done when
+
+- [ ] Every criterion passes, checked by hand, and the tests, build, and lint pass.
+- [ ] Fetch `/` and `/bag` in Vitest against the dev server. Check that both respond with 200 and show all three headings and descriptions in order. Temporarily break the covered behavior, confirm the test fails, then restore it and confirm the test passes.
