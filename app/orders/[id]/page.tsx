@@ -7,17 +7,17 @@ import { guestOrderCookieName, hashGuestOrderToken } from "@/lib/guest-order";
 import { sek, uuidPattern } from "@/lib/order-details";
 import { getSignedInShopper } from "@/lib/supabase/session";
 
-export default function OrderPage({ params }: PageProps<"/orders/[id]">) {
+export default function OrderPage({ params, searchParams }: PageProps<"/orders/[id]">) {
   return (
     <main className="mx-auto w-full max-w-3xl px-5 py-16 sm:px-12">
       <Suspense fallback={<p>Loading order…</p>}>
-        <Confirmation params={params} />
+        <Confirmation params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Confirmation({ params }: Pick<PageProps<"/orders/[id]">, "params">) {
+async function Confirmation({ params, searchParams }: PageProps<"/orders/[id]">) {
   const { id } = await params;
   if (!uuidPattern.test(id)) notFound();
   const shopper = await getSignedInShopper();
@@ -32,9 +32,10 @@ async function Confirmation({ params }: Pick<PageProps<"/orders/[id]">, "params"
     unit_price_ore: number;
     promo_code: string | null;
     discount_ore: number;
+    user_id: string | null;
   }[]>`
     select order_items.product_size_id, product_name, size, quantity, unit_price_ore,
-      orders.promo_code, orders.discount_ore
+      orders.promo_code, orders.discount_ore, orders.user_id
     from order_items
     join orders on orders.id = order_items.order_id
     where orders.id = ${id}
@@ -43,11 +44,19 @@ async function Confirmation({ params }: Pick<PageProps<"/orders/[id]">, "params"
   `;
   if (items.length === 0) notFound();
 
+  const { from } = await searchParams;
+  const fromHistory = from === "history" && items[0].user_id !== null;
   const { promo_code: promoCode, discount_ore: discountOre } = items[0];
   const totalOre = items.reduce((total, item) => total + item.quantity * item.unit_price_ore, 0) - discountOre;
 
   return (
     <>
+      <Link
+        href={fromHistory ? "/orders" : "/"}
+        className="mb-6 inline-block text-sm underline underline-offset-4"
+      >
+        {fromHistory ? "Back to My orders" : "Back to home"}
+      </Link>
       <h1 className="font-serif text-5xl">Order confirmation</h1>
       <p className="mt-4 break-all text-sm">Order number {id}</p>
       <ul className="mt-8 border-t border-stone-300">
@@ -67,7 +76,6 @@ async function Confirmation({ params }: Pick<PageProps<"/orders/[id]">, "params"
         </p>
       )}
       <p className="mt-6 flex justify-between text-xl"><span>Total</span><strong>{sek.format(totalOre / 100)}</strong></p>
-      <Link href="/collection" className="mt-8 inline-block text-sm underline">Continue shopping</Link>
     </>
   );
 }

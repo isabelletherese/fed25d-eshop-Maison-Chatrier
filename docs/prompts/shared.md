@@ -79,3 +79,12 @@ The agent linked collection cards to product pages that show photos, fit, color,
 The agent built checkout and private order confirmation. Shoppers can order as guests or sign in. Placing an order saves the purchase, decrements stock, and clears the bag.
 
 **Changes**: After feedback, the agent matched the checkout layout to the mockup and added promo discounts, gift notes, and simulated payment with inline validation. The order test caught a deliberate stock regression and passed after the fix. All 16 tests, lint, and the default production build passed.
+
+## Ticket 09
+
+> $implement ticket 09
+
+**The answer**:
+The agent built a private My orders page for signed-in shoppers. It shows their orders newest first with the order number, date, total in SEK, and a status based on the time since placement. Shoppers can open an order confirmation and see an empty state when they have no orders.
+
+**Changes**: The agent adapted the My account mockup and checked the order history in Chrome. The order history test, build, and lint passed. The existing registration test failed.

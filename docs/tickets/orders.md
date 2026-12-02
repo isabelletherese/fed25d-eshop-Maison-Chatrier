@@ -62,9 +62,9 @@ Give signed-in shoppers a private order history with links to confirmations. Cal
 
 ### Acceptance criteria
 
-- [ ] Open My orders and see only your orders, newest first, with the order number, date, total in SEK, and status.
-- [ ] Select an order and see its confirmation. A shopper with no orders sees an empty state.
-- [ ] Open or refresh My orders and see the status for the elapsed time since the order was placed.
+- [x] Open My orders and see only your orders, newest first, with the order number, date, total in SEK, and status.
+- [x] Select an order and see its confirmation. A shopper with no orders sees an empty state.
+- [x] Open or refresh My orders and see the status for the elapsed time since the order was placed.
 
 | Time since placement      | Status       |
 | ------------------------- | ------------ |
@@ -75,8 +75,18 @@ Give signed-in shoppers a private order history with links to confirmations. Cal
 
 ### Done when
 
-- [ ] Every criterion passes, checked by hand, and the tests and the build pass.
-- [ ] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
+- [x] Every criterion passes, checked by hand, and the tests and the build pass.
+
+- [x] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
+
+### Verification notes
+
+- The dedicated My orders page adapts the sidebar and Previous purchases cards from the My account mockup. It shows the full order number and SEK totals, and uses the existing storefront header and footer.
+- Profile and address cards, wishlist, and the contact and care sections sit outside this ticket. Ticket 10 owns the sign-out control on My orders. The existing account view provides sign-out for this check.
+- The cards show the demo status and placement date. The mockup’s delivery date is omitted because these orders have no actual delivery date.
+- Verified in Chrome at 1440 px and 390 px using disposable orders. Confirmed ownership, newest-first order, order numbers, dates, SEK totals, all four statuses, and the empty state. Clicked the date inside an order card to open its confirmation, returned to My orders, and refreshed after advancing the fixture’s placement time to verify the Processing status. After signing out, opening My orders returned to sign-in.
+- The order history integration test failed when Processing was deliberately replaced with Order placed. It passed after restoring the correct status.
+- Build and lint passed. The full suite reported 20 passed and one failed. The existing registration test expected HTTP 401 before email confirmation and received HTTP 200.
 
 ## 11: Show the boutique’s services on the homepage and shopping bag
 

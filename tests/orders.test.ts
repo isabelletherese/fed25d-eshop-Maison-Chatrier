@@ -105,7 +105,9 @@ test("O2 and O3 save a guest gift order and limit confirmation to its browser", 
   expect((await fetch(url, { headers: { Cookie: cookie } })).status).toBe(404);
   const confirmation = await fetch(url, { headers: { Cookie: guestCookie!.split(";")[0] } });
   expect(confirmation.status).toBe(200);
-  expect((await confirmation.text()).includes("Order confirmation")).toBe(true);
+  const confirmationHtml = await confirmation.text();
+  expect(confirmationHtml.includes("Order confirmation")).toBe(true);
+  expect(/<a\b[^>]*href="\/"[^>]*>Back to home<\/a>/.test(confirmationHtml)).toBe(true);
   expect(url.pathname).toMatch(/^\/orders\/[\da-f-]+$/);
   const id = url.pathname.slice("/orders/".length);
   expect(await sql`select user_id, contact_email, is_gift, gift_note from orders where id = ${id}`)
@@ -131,6 +133,7 @@ test("O2 and O3 place an order, decrement stock, and show a private price snapsh
   const confirmation = await fetch(new URL(confirmationUrl, baseUrl), { headers: { Cookie: cookie } });
   expect(confirmation.status).toBe(200);
   const html = (await confirmation.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>|<!--[^>]*-->/g, "");
+  expect(/<a\b[^>]*href="\/"[^>]*>Back to home<\/a>/.test(html)).toBe(true);
   expect(html).toContain(id);
   expect(html).toContain(slug);
   expect(html).toContain("Size S");
