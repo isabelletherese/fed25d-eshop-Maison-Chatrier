@@ -307,3 +307,77 @@ The owner ran the default production build successfully in the macOS terminal. T
 > eshop@0.1.0 lint
 > eslint
 ```
+
+## 07.1: Switch between product photos
+
+**Owner:** Catalog **User stories:** C3 **Blocked by:** 07
+
+### What to build
+
+Let shoppers choose which garment photo appears in the main image on the product page. Use the product's existing `photo_paths` in their stored order and show the first photo by default. Follow the gallery in [Product.png](../design/Product.png): place the thumbnail row below the large image, underline the selected thumbnail, and align the current photo and total count to the right. Keep thumbnails in one horizontal row. Show backward and forward arrows only when the row overflows. The arrows scroll the thumbnail row and the selected photo stays active until a thumbnail is chosen.
+
+### Acceptance criteria
+
+- [x] Open a product with two photos. The first photo appears in the main image, both thumbnails appear in stored order, the first is underlined, and the counter reads `01 / 02`.
+- [x] Select the second thumbnail. The main image shows the second photo, the underline moves to the second thumbnail, and the counter reads `02 / 02`. Select the first thumbnail to return to the initial view. Switching photos keeps the selected size.
+- [x] Open a product with one photo. Its main image appears without photo-switching controls.
+
+- [x] Open a product with 15 photos on desktop and mobile. Scroll the thumbnail row to the last photo with the arrows. The forward arrow is disabled at the end. Selecting the last photo shows it as the main image and updates the counter to `15 / 15`. On a product whose thumbnails fit, the arrows are hidden.
+
+### Done when
+
+- [ ] Every criterion passes by hand in the browser, and the tests, build, and lint pass.
+- [x] Run Vitest against the dev server. Fetch `/products/[slug]` for test products with fifteen photos, two photos, and one photo, expect HTTP 200, and check the rendered initial gallery for each. Temporarily break the initial photo selection, observe the test fail, restore it, and verify it passes.
+- [x] Record the output of `npm test`, `npm run build`, and `npm run lint`, plus the browser verification results and any agreed design deviations or deferred elements.
+
+### Verification
+
+Run `npm run dev` and open a product with two photos from `/collection`. Compare the main image, thumbnail placement and spacing, selected underline, and counter alignment directly with the product mockup at desktop width. Select an available size and switch to the second photo and back. Repeat the photo switching at mobile width and check that the image retains its proportions and the controls fit within the viewport. Open a product with one photo and check its initial view.
+
+Use test-owned `test-…` products with existing photo paths for the integration test and remove those rows in `afterAll`. Verify thumbnail interaction in the browser.
+
+Chrome desktop and the 440 px mobile viewport were checked with **The sculpted
+coat** at `/products/sculpted-coat` in the current database. The front photo
+opened first. Both thumbnails sat below the main image with a thin burgundy
+underline on the active thumbnail and the counter at the right. Switching to
+the second photo and back updated the main image, underline, and counter. Size
+M stayed selected. The mobile controls fit beneath the portrait image. The
+current product photos are a front and angled back view, while the reference
+shows a full-length view and a detail crop. The gallery uses the stored photos.
+The one-photo case was verified in Chrome and Vitest with a temporary test
+product. A separate 15-photo product verified arrow navigation in Chrome on
+desktop and at 440 px. On desktop, scrolling kept the counter at `01 / 15`
+until the last thumbnail was selected and the counter changed to `15 / 15`.
+At 440 px, the arrows scrolled the row and the forward arrow disabled at the
+end. The two-photo coat showed no arrows at that width. On a fresh database populated from `db/setup.sql`, the launch products
+have one photo each. Use a temporary test product with two photo paths and an
+available size to repeat the two-photo browser check on that setup.
+
+The gallery test failed when the last photo was temporarily selected by default,
+and the gallery tests passed after restoring the first photo.
+
+```text
+> npm test
+✓ tests/product-gallery.test.ts (3 tests)
+Test Files  3 failed | 7 passed (10)
+     Tests  4 failed | 24 passed (28)
+```
+
+The collection card test expects `/catalog/coat.jpg` for the belted wrap coat
+and the current database supplies `/catalog/06-omlottkappa-01-framifran.png`.
+Two registration tests and one order-history test received HTTP 400 where they
+expected 202 from sign-up.
+
+```text
+> npm run build
+▲ Next.js 16.4.6 (Turbopack)
+✓ Compiled successfully
+✓ Generating static pages using 9 workers (18/18)
+```
+
+```text
+> npm run lint
+> eslint
+```
+
+Build and lint exited with code 0.

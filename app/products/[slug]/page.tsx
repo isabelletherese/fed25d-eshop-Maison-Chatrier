@@ -1,9 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { sql } from "@/lib/db";
 import AddToBagForm from "./AddToBagForm";
+import ProductGallery from "./ProductGallery";
 
 const sizes = ["XS", "S", "M", "L"];
 const priceInSek = new Intl.NumberFormat("en-SE", { style: "currency", currency: "SEK" });
@@ -61,19 +61,7 @@ async function ProductDetails({ params }: ProductParams) {
         <span aria-current="page">{product.name}</span>
       </nav>
       <div className="grid gap-8 md:grid-cols-[1.18fr_1fr] md:gap-12 lg:gap-24">
-        <div className="grid w-full max-w-[650px] self-start gap-3 md:w-[min(100%,45vw)]">
-          {product.photo_paths.map((photo, index) => (
-            <Image
-              key={`${photo}-${index}`}
-              src={photo}
-              alt={index === 0 ? product.name : `${product.name}, view ${index + 1}`}
-              width={318}
-              height={424}
-              sizes="(min-width: 1445px) 650px, (min-width: 768px) 45vw, (min-width: 690px) 650px, calc(100vw - 2.5rem)"
-              className="aspect-[3/4] w-full bg-stone-200 object-cover"
-            />
-          ))}
-        </div>
+        <ProductGallery key={product.id} name={product.name} photos={product.photo_paths} />
         <div className="md:pt-8">
           <h1 className="font-serif text-4xl leading-none sm:text-5xl lg:text-6xl">{product.name}</h1>
           <p className="mt-3 text-lg">{price}</p>
