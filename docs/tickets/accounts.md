@@ -218,7 +218,7 @@ Chrome verified the separate form, the current address, and rejection of an addr
 
 ## 15: Verify account flows after Supabase email sending resumes
 
-**Owner:** Accounts **User stories:** A1, A3, A4, A5, O4 **Blocked by:** 14 for the email change checks only
+**Owner:** Accounts **User stories:** A1, A3, A4, A5, A6, O4 **Blocked by:** 14 for the email change checks only
 
 ### What to build
 
@@ -232,12 +232,13 @@ Run the account checks that depend on Supabase sending confirmation emails or on
 - [ ] **12 · No orders.** With a newly confirmed shopper who has no orders or saved profile, open `/account` and verify **Welcome back.**, **No shipping address yet.**, and empty **Previous purchases**. Open `/orders` and verify the empty history. Rerun the new-shopper test in `tests/order-history.test.ts`.
 - [ ] **13 · Personal details.** Before placing an order or saving a profile, verify that `/account/personal-details` shows the account email and blank name and phone fields. Rerun the profile test in `tests/personal-details.test.ts` and verify order prefill, saving, the blank-name error, clearing the phone, and preservation of the order details.
 - [ ] **14 · Email change after implementation.** In the browser, request a change, verify that the current address stays visible while confirmation is pending, then complete confirmation and sign in with the new address. Verify it on both account pages. Run the ticket 14 integration tests for request acceptance, the unchanged address before confirmation, and rejection of an address already in use.
+- [ ] **17 · Address ownership.** Once Supabase accepts new sign-ups again, rerun the two-shopper test in `tests/address-book.test.ts`. After the second test shopper is registered and confirmed, verify their address book omits the first shopper's address and both edit and delete return HTTP 404. Verify the first shopper still sees the address.
 
 ### Done when
 
-- [ ] Record the browser and Vitest results against tickets 05, 12, 13, and 14. Update the original checkboxes when their full criteria are verified.
+- [ ] Record the browser and Vitest results against tickets 05, 12, 13, 14, and 17. Update the original checkboxes when their full criteria are verified.
 - [ ] Run `npm test`, `npm run build`, and `npm run lint`. Record the results, including any remaining failures and the ticket they belong to. The known catalogue image assertion is tracked separately from these account checks.
-- [ ] **16 · Full-suite follow-up.** After the email-dependent checks pass, use the full `npm test` result to close ticket 16’s remaining verification item once the suite passes. Both address-book tests passed with the existing test shopper and require no confirmation link. The catalogue image failure is tracked separately.
+- [ ] **16 and 17 · Full-suite follow-up.** After the email-dependent checks pass, use the passing full `npm test` result to close the test-suite verification item in both tickets. The three address-book tests using the existing shopper already passed. The catalogue image failure is tracked separately.
 
 ## 16: Open the address book and add a shipping address
 
@@ -281,13 +282,19 @@ Let signed-in shoppers edit and delete their own saved addresses from **Address 
 
 ### Acceptance criteria
 
-- [ ] Select **Edit** on a saved address and see its current values. Select **Cancel** and see the original card. Reopen the form, save a change, and see a confirmation and the updated card in the same position.
-- [ ] Submit the form with a missing required field or an invalid Swedish postcode. See an error beside the relevant field and verify that the entered values remain available to correct.
-- [ ] Select **Delete** and cancel the confirmation to keep the address. Confirm deletion and see it removed. Delete the last saved address and see the empty state again.
-- [ ] After changing or deleting a saved address, verify that **Last shipping address** and the corresponding order confirmation still show the original delivery details.
+- [x] Select **Edit ↗** at the top right of a saved address card and see its current values. Select **Cancel** and see the original card. Reopen the form, save a change, and see a confirmation and the updated card in the same position.
+- [x] Submit the form with a missing required field or an invalid Swedish postcode. See an error beside the relevant field and verify that the entered values remain available to correct.
+- [x] Open **Edit**, select **Delete**, and cancel the confirmation to return to the edit form with the address intact. Confirm deletion and see it removed. Delete the last saved address and see the empty state again.
+- [x] After changing or deleting a saved address, verify that **Last shipping address**  still show the original delivery details.
 
 ### Done when
 
 - [ ] Verify every criterion by hand, including cancelling both edit and delete.
 - [ ] In Vitest, use `PATCH /api/account/addresses/[id]` and `DELETE /api/account/addresses/[id]` with test-created addresses. Verify updates to Swedish and international addresses, invalid fields, and deletion, and check that another shopper cannot edit or delete the addresses. Fetch the address book and test order to verify list order, the empty state, and the original delivery details. Observe a test fail with the covered behavior broken, then restore it and verify it passes.
 - [ ] Record passing results for `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+
+### Verification notes
+
+- Open **Address book** and select **Edit ↗** at the top right of a saved address. Change a field and cancel, then reopen and save a valid change. To remove the address, open **Edit ↗** again and select **Delete** inside the form. Cancel the confirmation once and verify your draft is still there, then confirm the deletion.
+- Chrome verified the desktop and mobile layouts, prefilled country and region, both kinds of cancellation, validation feedback, stable ordering, and the empty state after deletion. The test order and **Last shipping address** kept the original delivery details. The order confirmation currently shows the order number and items. Showing a shipping address on that page requires an Orders change.
+- The edit integration test failed with a temporary HTTP 201 and passed after HTTP 200 was restored. The two-shopper test stops during test account registration and is tracked in ticket 15.

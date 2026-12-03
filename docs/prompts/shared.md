@@ -181,4 +181,13 @@ Signed-in shoppers can open **Address book** from the account menu or from **Edi
 
 - Changed the answer so that world-wide adresses can be added and not just Swedish adresses.
 
-The page was checked on desktop and mobile, and both address book tests passed. The full test suite follow-up is listed in ticket 15. Editing and deleting saved addresses are covered by ticket 17.
+The page was checked on desktop and mobile, and both address book tests passed. The full test suite follow-up is listed in ticket 15. Editing and deleting saved addresses are covered by a new added ticket 17.
+
+## Ticket 17
+
+**The answer**
+
+Shoppers can edit a saved address from **Edit ↗** on its card. They can delete it from the edit form after confirming. Cancelling the deletion keeps their draft, and changing a saved address leaves past orders intact.
+
+**The changes**
+- Placed the delete button inside the edit-form and style the edit-link the same way as it's styled in Account overview to get a uniform look

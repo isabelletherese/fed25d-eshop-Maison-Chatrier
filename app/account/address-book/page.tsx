@@ -5,6 +5,7 @@ import { addressCountryName } from "@/lib/address-countries";
 import { sql } from "@/lib/db";
 import { getSignedInShopper } from "@/lib/supabase/session";
 import AddAddressForm from "./AddAddressForm";
+import AddressCard from "./AddressCard";
 
 type ShippingAddress = {
   id: string;
@@ -53,14 +54,21 @@ async function AddressBook() {
                   ? `${address.postcode.slice(0, 3)} ${address.postcode.slice(3)}`
                   : address.postcode;
                 return (
-                  <li key={address.id} className="border border-stone-300 bg-[#faf9f6] p-5 text-sm wrap-anywhere sm:p-6">
-                    <h2 className="mb-3 font-serif text-2xl">{address.full_name}</h2>
+                  <AddressCard key={address.id} addressId={address.id} address={{
+                    fullName: address.full_name,
+                    streetAddress: address.street_address,
+                    postcode: postcode ?? "",
+                    city: address.city,
+                    phoneNumber: address.phone_number ?? "",
+                    countryCode: address.country_code,
+                    region: address.region ?? "",
+                  }}>
                     <p>{address.street_address}</p>
                     <p>{[postcode, address.city].filter(Boolean).join(" ")}</p>
                     {address.region && <p>{address.region}</p>}
                     <p>{addressCountryName(address.country_code)}</p>
                     {address.phone_number && <p className="mt-2 text-stone-600">{address.phone_number}</p>}
-                  </li>
+                  </AddressCard>
                 );
               })}
             </ul>

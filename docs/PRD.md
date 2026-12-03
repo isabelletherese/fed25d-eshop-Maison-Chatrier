@@ -6,27 +6,27 @@ Maison Chatrier is a fictional high-fashion boutique for shoppers discovering it
 
 ## Users
 
-| Who               | What they can do                                                                                                 |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Visitor           | Browse, search, filter and sort the collection, view a product, manage a shopping bag, and register or sign in.  |
+| Who               | What they can do                                                                                                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visitor           | Browse, search, filter and sort the collection, view a product, manage a shopping bag, and register or sign in.                                                                  |
 | Signed-in shopper | Do everything a visitor can do, place a demo order, view their own confirmation and order history, update their personal details, manage saved shipping addresses, and sign out. |
 
 ## Pages
 
-| URL                | What it shows                                                                                                | Who can see it               |
-| ------------------ | ------------------------------------------------------------------------------------------------------------ | ---------------------------- |
-| `/`                | Maison Chatrier, an entry to the collection, and the service strip.                                          | Everyone                     |
-| `/collection`      | Six pieces with live name search, category filtering, and price sorting. The URL preserves the current view. | Everyone                     |
-| `/products/[slug]` | Photos, price in SEK, fit description, size availability, and add to bag.                                    | Everyone                     |
-| `/bag`             | Selected pieces and sizes, quantities, total, a link to checkout, and the service strip.                     | Everyone                     |
-| `/sign-up`         | Email and password registration and the email confirmation prompt.                                           | Everyone                     |
-| `/sign-in`         | Email and password sign-in.                                                                                  | Everyone                     |
-| `/account`         | My account, with profile details, last shipping address, and the two most recent purchases.                  | Signed-in shoppers           |
-| `/account/personal-details` | Personal details, with forms to update name and phone and request a confirmed change of account email. | Signed-in shoppers |
-| `/account/address-book` | Saved shipping addresses from around the world and a form to add or edit an address. | Signed-in shoppers |
-| `/checkout`        | Order review and Swedish delivery address form.                                                              | Signed-in shoppers           |
-| `/orders/[id]`     | Confirmation with the order number, items, and total.                                                        | Shopper who placed the order |
-| `/orders`          | My orders, with the shopper's purchases and their current demo statuses.                                     | Signed-in shoppers           |
+| URL                         | What it shows                                                                                                | Who can see it               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| `/`                         | Maison Chatrier, an entry to the collection, and the service strip.                                          | Everyone                     |
+| `/collection`               | Six pieces with live name search, category filtering, and price sorting. The URL preserves the current view. | Everyone                     |
+| `/products/[slug]`          | Photos, price in SEK, fit description, size availability, and add to bag.                                    | Everyone                     |
+| `/bag`                      | Selected pieces and sizes, quantities, total, a link to checkout, and the service strip.                     | Everyone                     |
+| `/sign-up`                  | Email and password registration and the email confirmation prompt.                                           | Everyone                     |
+| `/sign-in`                  | Email and password sign-in.                                                                                  | Everyone                     |
+| `/account`                  | My account, with profile details, last shipping address, and the two most recent purchases.                  | Signed-in shoppers           |
+| `/account/personal-details` | Personal details, with forms to update name and phone and request a confirmed change of account email.       | Signed-in shoppers           |
+| `/account/address-book`     | Saved shipping addresses from around the world and a form to add or edit an address.                         | Signed-in shoppers           |
+| `/checkout`                 | Order review and Swedish delivery address form.                                                              | Signed-in shoppers           |
+| `/orders/[id]`              | Confirmation with the order number, items, and total.                                                        | Shopper who placed the order |
+| `/orders`                   | My orders, with the shopper's purchases and their current demo statuses.                                     | Signed-in shoppers           |
 
 ## User stories
 
@@ -108,8 +108,8 @@ As a signed-in shopper, I want to add, edit, and delete my saved shipping addres
 - [ ] Select **Add address**, choose a country or territory, and enter a recipient name, street address, and city. Save with the phone field blank. See a confirmation and the new card with its country at the top of the list.
 - [ ] Save a Swedish address using either `123 45` or `12345`. Save an address outside Sweden with a postcode containing letters and spaces, and another without a postcode. Save a region when applicable and see it on the card.
 - [ ] Submit the form with a missing required field or an invalid Swedish postcode. See an error beside the relevant field and verify that the entered values remain available to correct.
-- [ ] Select **Edit** on a saved address and see its current values. Select **Cancel** and see the original card. Reopen the form, save a change, and see a confirmation and the updated card in the same position.
-- [ ] Select **Delete** and cancel the confirmation to keep the address. Confirm deletion and see it removed. Delete the last saved address and see the empty state again.
+- [ ] Select **Edit ↗** at the top right of a saved address card and see its current values. Select **Cancel** and see the original card. Reopen the form, save a change, and see a confirmation and the updated card in the same position.
+- [ ] Open **Edit**, select **Delete**, and cancel the confirmation to return to the edit form with the address intact. Confirm deletion and see it removed. Delete the last saved address and see the empty state again.
 - [ ] After changing or deleting a saved address, verify that **Last shipping address** and the corresponding order confirmation still show the original delivery details.
 - [ ] See the account menu beside the address book on desktop and above it on mobile, with **Address book** marked active.
 
@@ -166,32 +166,32 @@ As a shopper, I want to see the boutique’s delivery, returns, and assistance i
 
 ## The API
 
-| Method | Route                | Takes                                                                       | Who may call it                | Status codes                                                                                                                   |
-| ------ | -------------------- | --------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| POST   | `/api/auth/sign-up`  | Email, password, optional checkout return destination                       | Visitor                        | 202 accepted, 400 registration failed                                                                                          |
-| GET    | `/api/auth/confirm`  | Supabase confirmation token, confirmation purpose, and optional checkout return destination        | Visitor with confirmation link | 303 redirect to sign-in, 400 invalid confirmation                                                                              |
-| POST   | `/api/auth/sign-in`  | Email, password, optional checkout return destination                       | Visitor                        | 200 signed in, 401 sign-in failed                                                                                              |
-| POST   | `/api/auth/sign-out` | Current session                                                             | Signed-in shopper              | 204 signed out                                                                                                                 |
-| PATCH | `/api/account/personal-details` | Name and optional phone number | Signed-in shopper | 200 profile saved, 400 name required, 401 sign-in required |
-| POST | `/api/account/email-change` | New email address | Signed-in shopper | 202 confirmation requested, 400 change request rejected, 401 sign-in required |
-| POST | `/api/account/addresses` | Country, recipient name, street address, city, region and phone if provided, postcode required in Sweden | Signed-in shopper | 201 address saved, 400 invalid fields, 401 sign-in required |
-| PATCH | `/api/account/addresses/[id]` | Address ID, country, recipient name, street address, city, region and phone if provided, postcode required in Sweden | Signed-in shopper | 200 address updated, 400 invalid fields, 401 sign-in required, 404 address unavailable to shopper |
-| DELETE | `/api/account/addresses/[id]` | Address ID | Signed-in shopper | 204 address deleted, 401 sign-in required, 404 address unavailable to shopper |
-| POST   | `/api/bag/quote`     | Product-size IDs and quantities from the browser bag                        | Everyone                       | 200 bag lines with current prices and total                                                                                    |
-| POST   | `/api/orders`        | Product-size IDs, quantities, full name, street address, postcode, and city | Signed-in shopper              | 201 created with confirmation URL, 400 missing required field, 401 sign-in required, 409 insufficient stock with affected line |
+| Method | Route                           | Takes                                                                                                                | Who may call it                | Status codes                                                                                                                   |
+| ------ | ------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| POST   | `/api/auth/sign-up`             | Email, password, optional checkout return destination                                                                | Visitor                        | 202 accepted, 400 registration failed                                                                                          |
+| GET    | `/api/auth/confirm`             | Supabase confirmation token, confirmation purpose, and optional checkout return destination                          | Visitor with confirmation link | 303 redirect to sign-in, 400 invalid confirmation                                                                              |
+| POST   | `/api/auth/sign-in`             | Email, password, optional checkout return destination                                                                | Visitor                        | 200 signed in, 401 sign-in failed                                                                                              |
+| POST   | `/api/auth/sign-out`            | Current session                                                                                                      | Signed-in shopper              | 204 signed out                                                                                                                 |
+| PATCH  | `/api/account/personal-details` | Name and optional phone number                                                                                       | Signed-in shopper              | 200 profile saved, 400 name required, 401 sign-in required                                                                     |
+| POST   | `/api/account/email-change`     | New email address                                                                                                    | Signed-in shopper              | 202 confirmation requested, 400 change request rejected, 401 sign-in required                                                  |
+| POST   | `/api/account/addresses`        | Country, recipient name, street address, city, region and phone if provided, postcode required in Sweden             | Signed-in shopper              | 201 address saved, 400 invalid fields, 401 sign-in required                                                                    |
+| PATCH  | `/api/account/addresses/[id]`   | Address ID, country, recipient name, street address, city, region and phone if provided, postcode required in Sweden | Signed-in shopper              | 200 address updated, 400 invalid fields, 401 sign-in required, 404 address unavailable to shopper                              |
+| DELETE | `/api/account/addresses/[id]`   | Address ID                                                                                                           | Signed-in shopper              | 204 address deleted, 401 sign-in required, 404 address unavailable to shopper                                                  |
+| POST   | `/api/bag/quote`                | Product-size IDs and quantities from the browser bag                                                                 | Everyone                       | 200 bag lines with current prices and total                                                                                    |
+| POST   | `/api/orders`                   | Product-size IDs, quantities, full name, street address, postcode, and city                                          | Signed-in shopper              | 201 created with confirmation URL, 400 missing required field, 401 sign-in required, 409 insufficient stock with affected line |
 
 ## Touchpoints
 
-| What                             | Who builds it | Who uses it | Agreement                                                                                                                                                            |
-| -------------------------------- | ------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product size and availability    | Catalog       | Orders      | Every garment and size combination has a stable ID. Orders uses it to look up the garment, SEK price, and stock.                                                     |
-| Add to bag                       | Orders        | Catalog     | The product page passes the selected product-size ID and quantity to the browser bag.                                                                                |
-| Service strip                    | Orders        | Catalog     | The homepage and shopping bag display the same shared strip with the copy in O5.                                                                                     |
-| Session and checkout return      | Accounts      | Orders      | The server can identify the signed-in shopper. Sign-up, confirmation and sign-in preserve the checkout return destination when applicable.                           |
-| Order placement and confirmation | Orders        | Orders      | Validate availability, save the order and its item snapshots, and decrement stock in one transaction. Confirmation and history use the signed-in shopper's identity. |
-| Account order preview | Orders | Accounts | My account uses the same shopper ownership, order details, totals, and demo status rules as My orders. Guest orders stay outside the signed-in shopper's preview. |
-| Profile fallback | Orders | Accounts | Personal details and My account can use the name and phone from the latest own order until the shopper saves a profile. Profile changes leave existing order details intact. |
-| Saved addresses and order history | Accounts | Orders | Saved addresses belong to the shopper. Changes to them leave checkout and the delivery snapshots on existing orders intact. |
+| What                              | Who builds it | Who uses it | Agreement                                                                                                                                                                    |
+| --------------------------------- | ------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product size and availability     | Catalog       | Orders      | Every garment and size combination has a stable ID. Orders uses it to look up the garment, SEK price, and stock.                                                             |
+| Add to bag                        | Orders        | Catalog     | The product page passes the selected product-size ID and quantity to the browser bag.                                                                                        |
+| Service strip                     | Orders        | Catalog     | The homepage and shopping bag display the same shared strip with the copy in O5.                                                                                             |
+| Session and checkout return       | Accounts      | Orders      | The server can identify the signed-in shopper. Sign-up, confirmation and sign-in preserve the checkout return destination when applicable.                                   |
+| Order placement and confirmation  | Orders        | Orders      | Validate availability, save the order and its item snapshots, and decrement stock in one transaction. Confirmation and history use the signed-in shopper's identity.         |
+| Account order preview             | Orders        | Accounts    | My account uses the same shopper ownership, order details, totals, and demo status rules as My orders. Guest orders stay outside the signed-in shopper's preview.            |
+| Profile fallback                  | Orders        | Accounts    | Personal details and My account can use the name and phone from the latest own order until the shopper saves a profile. Profile changes leave existing order details intact. |
+| Saved addresses and order history | Accounts      | Orders      | Saved addresses belong to the shopper. Changes to them leave checkout and the delivery snapshots on existing orders intact.                                                  |
 
 ## Testing
 
@@ -220,8 +220,11 @@ None for stage 1. Catalog chooses the launch garments, prices, photos, fit descr
 ## To add in a new grill-me
 
 Footer
-
-## To add before deadline
-
-Account: Enable the email-confirmation link on Supabase and check that it's required when creating account from /sign-up and also from creating an acount from /checkout.
-
+Wishlist-page
+Contact-form
+Ta bort piece från shopping bag
+Lägg till tillbaka knapp på product details
+Implementera wishlist
+Implementera fler collections?
+Sign in i footer ska inte synas när man är inloggad?
+Skapa komponent på HomePage & ShoppingBag med complimentary delivery, thoughtful returns och personal assistance

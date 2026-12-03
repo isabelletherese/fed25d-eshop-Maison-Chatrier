@@ -1,0 +1,46 @@
+import { readAddress } from "@/lib/address-input";
+import { sql } from "@/lib/db";
+import { uuidPattern } from "@/lib/order-details";
+import { getSignedInShopper } from "@/lib/supabase/session";
+
+type AddressRoute = { params: Promise<{ id: string }> };
+const unavailable = { error: "This address is no longer available." };
+
+export async function PATCH(request: Request, { params }: AddressRoute) {
+  const shopper = await getSignedInShopper();
+  if (!shopper) return Response.json({ error: "Sign in to edit an address." }, { status: 401 });
+
+  const { id } = await params;
+  if (!uuidPattern.test(id)) return Response.json(unavailable, { status: 404 });
+
+  const { address, fieldErrors } = readAddress(await request.json().catch(() => null));
+  if (Object.keys(fieldErrors).length) return Response.json({ fieldErrors }, { status: 400 });
+
+  const [updated] = await sql<{ id: string }[]>`
+    update shipping_addresses
+    set full_name = ${address.fullName}, street_address = ${address.streetAddress}, postcode = ${address.postcode},
+      city = ${address.city}, phone_number = ${address.phoneNumber}, country_code = ${address.countryCode}, region = ${address.region}
+    where id = ${id} and user_id = ${shopper.id}
+    returning id
+  `;
+
+  if (!updated) return Response.json(unavailable, { status: 404 });
+  return Response.json(updated);
+}
+
+export async function DELETE(_request: Request, { params }: AddressRoute) {
+  const shopper = await getSignedInShopper();
+  if (!shopper) return Response.json({ error: "Sign in to delete an address." }, { status: 401 });
+
+  const { id } = await params;
+  if (!uuidPattern.test(id)) return Response.json(unavailable, { status: 404 });
+
+  const [deleted] = await sql`
+    delete from shipping_addresses
+    where id = ${id} and user_id = ${shopper.id}
+    returning id
+  `;
+
+  if (!deleted) return Response.json(unavailable, { status: 404 });
+  return new Response(null, { status: 204 });
+}
