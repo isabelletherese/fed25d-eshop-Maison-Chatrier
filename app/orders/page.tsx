@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import OrderCards from "@/app/_components/OrderCards";
+import AccountMenu from "@/app/account/AccountMenu";
 import { getShopperOrders } from "@/lib/shopper-orders";
 import { getSignedInShopper } from "@/lib/supabase/session";
 
@@ -25,12 +25,7 @@ async function OrderHistory() {
     <>
       <h1 className="border-b border-stone-300 pb-8 font-serif text-5xl sm:text-6xl">My orders</h1>
       <div className="grid gap-8 pt-10 md:grid-cols-[minmax(10rem,252px)_minmax(0,1fr)] lg:gap-[68px]">
-        <nav aria-label="Account" className="flex flex-col gap-3 text-xs">
-          <Link href="/account" className="px-5 py-4 hover:underline">Account overview</Link>
-          <Link href="/orders" aria-current="page" className="border-l-2 border-[#532632] bg-[#ebe9e1] px-5 py-4 text-[#532632]">
-            My orders
-          </Link>
-        </nav>
+        <AccountMenu currentPath="/orders" />
         <section aria-labelledby="previous-purchases">
           <h2 id="previous-purchases" className="mb-4 font-serif text-4xl">Previous purchases</h2>
           {orders.length === 0 ? (

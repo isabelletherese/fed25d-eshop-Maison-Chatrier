@@ -191,3 +191,5 @@ Shoppers can edit a saved address from **Edit ↗** on its card. They can delete
 
 **The changes**
 - Placed the delete button inside the edit-form and style the edit-link the same way as it's styled in Account overview to get a uniform look
+
+- My orders now shows the same account menu as Account overview, with My orders highlighted. The menu sits beside the order history on desktop and above it on mobile.
