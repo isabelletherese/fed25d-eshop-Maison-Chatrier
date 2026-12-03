@@ -132,6 +132,7 @@ The agent added the same service strip to the homepage and shopping bag. It show
 Added the members account. Codex designed it correctly except Some links missing in the sideboard due to no existing pages to link to. Will add this in a new ticket.
 
 4 tests failed:
+
 - Three tests were blocked by sign-up returning HTTP 400, including the empty-account test. The fourth expected a different catalogue image. The new sign-in regression test failed with the old destination and passed after restoring /account.
 
 - The second distinct failure is a stale catalogue test. It expects /catalog/coat.jpg, which commit a5b4568 removed. The belted wrap coat now renders /catalog/06-omlottkappa-01-framifran.png from the database, and that file exists.
@@ -144,7 +145,6 @@ The following failures remain:
 1. Supabase email rate limit — rerun the empty-account test and the two registration tests once Supabase accepts new sign-ups again.
 2. Catalogue image assertion — the test and database seed still reference the removed coat.jpg. They need to match the current assets, then the catalogue test can be rerun. Catalog-owner will resolve this issue.
 
-
 ## Ticket 13
 
 **The answer**
@@ -156,3 +156,15 @@ Shoppers can open **Personal details** from **My account** to view their email a
 The account menu and **Edit** link now open the same page. The form suggests details from the latest order until the shopper saves a profile. Saved details appear in **My account**, and past orders keep their original details.
 
 The form was checked on desktop and mobile. The check for a new shopper with no orders is still pending and is listed in ticket 15.
+
+## Ticket 14
+
+**The answer**
+
+Shoppers can request a new email address from **Personal details**. Their current address stays active until they confirm the change.
+
+**The changes**
+
+A separate form shows when a change is pending and gives an error if the address is already in use. After confirmation, the shopper returns to sign-in and can use the new address.
+
+The error for an address already in use was checked in the browser. The Supabase email template still needs to be configured, and the full confirmation flow is listed in ticket 15.
