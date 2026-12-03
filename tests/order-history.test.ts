@@ -3,6 +3,7 @@ import { afterAll, expect, test } from "vitest";
 
 const baseUrl = process.env.TEST_BASE_URL || "http://localhost:3000";
 const historyUrl = new URL("/orders", baseUrl);
+const accountUrl = new URL("/account", baseUrl);
 const sql = postgres(process.env.DATABASE_URL!, { prepare: false });
 const fixture = `test-history-${crypto.randomUUID()}`;
 const email = `${fixture}@example.com`;
@@ -36,13 +37,13 @@ function orderCards(html: string) {
   return html.match(/<li\b[^>]*>[\s\S]*?<\/li>/g) ?? [];
 }
 
-async function history(cookie: string) {
-  const response = await fetch(historyUrl, { headers: { Cookie: cookie } });
+async function history(cookie: string, url = historyUrl) {
+  const response = await fetch(url, { headers: { Cookie: cookie } });
   expect(response.status).toBe(200);
   return (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
 }
 
-test("O4 shows the shopper’s orders newest first with current demo statuses", async () => {
+test("A3 shows only the two latest own purchases and O4 shows the full history", async () => {
   const cookie = await signIn(process.env.TEST_USER_EMAIL!, process.env.TEST_USER_PASSWORD!);
   const [shopper] = await sql<{ id: string }[]>`
     select id from auth.users where email = ${process.env.TEST_USER_EMAIL!}
@@ -53,7 +54,7 @@ test("O4 shows the shopper’s orders newest first with current demo statuses", 
     const [product] = await transaction<{ id: string }[]>`
       insert into products
         (slug, name, category, color, fit_description, photo_paths, price_ore, collection_position)
-      values (${fixture}, ${fixture}, 'tops', 'Ivory', 'Test fit', array['/catalog/shell.jpg'], 99900,
+      values (${fixture}, ${fixture}, 'tops', 'Ivory', 'Test fit', array['/catalog/01-figurnara-stickad-topp-01-framifran.png'], 99900,
         (select coalesce(max(collection_position), 0) + 1 from products))
       returning id
     `;
@@ -81,12 +82,29 @@ test("O4 shows the shopper’s orders newest first with current demo statuses", 
   const delivered = await createOrder(24 * 60, shopper.id);
   const shipped = await createOrder(3 * 60, shopper.id);
   const processing = await createOrder(60, shopper.id);
-  const placed = await createOrder(55, shopper.id);
-  const guest = await createOrder(0, null);
+  const placed = await createOrder(-1, shopper.id);
+  const secondPreviewOrder = await createOrder(-0.5, shopper.id);
+  const guest = await createOrder(-2, null);
+  await sql`
+    update orders set phone_number = '070 123 45 67' where id = ${placed.id}
+  `;
+
+  const account = await history(cookie, accountUrl);
+  const preview = orderCards(account);
+  expect(preview).toHaveLength(2);
+  expect(preview[0]).toContain(`href="/orders/${placed.id}?from=history"`);
+  expect(preview[1]).toContain(secondPreviewOrder.id);
+  expect(account).not.toContain(guest.id);
+  expect(account).toContain(process.env.TEST_USER_EMAIL!);
+  expect(account).toContain("Details from your latest order");
+  expect(account).toContain("070 123 45 67");
+  expect(account).toContain("Last shipping address");
+  expect(account).toContain("Testgatan 1");
 
   const html = await history(cookie);
   const expected = [
     { ...placed, status: "Order placed" },
+    { ...secondPreviewOrder, status: "Order placed" },
     { ...processing, status: "Processing" },
     { ...shipped, status: "Shipped" },
     { ...delivered, status: "Delivered" },
@@ -132,7 +150,17 @@ test("O4 shows the shopper’s orders newest first with current demo statuses", 
   ).toBe(true);
 });
 
-test("O4 shows an empty history to a different shopper", async () => {
+test("A3 requires sign-in for My account", async () => {
+  const response = await fetch(accountUrl);
+  const html = await response.text();
+  expect(response.status).toBe(200);
+  expect(
+    new URL(response.url).pathname === "/sign-in" ||
+    /<meta\b[^>]*http-equiv="refresh"[^>]*url=\/sign-in"/.test(html),
+  ).toBe(true);
+});
+
+test("A3 and O4 show an empty account and history to a new shopper", async () => {
   const registration = await submit("/api/auth/sign-up", email, password);
   expect(registration.status).toBe(202);
   const [user] = await sql<{ confirmation_token: string }[]>`
@@ -146,5 +174,11 @@ test("O4 shows an empty history to a different shopper", async () => {
   }
 
   const cookie = await signIn(email, password);
-  expect((await history(cookie)).includes("You haven’t placed any orders yet.")).toBe(true);
+  const emptyAccount = await history(cookie, accountUrl);
+  expect(emptyAccount).toContain(email);
+  expect(emptyAccount).toContain("Welcome back.");
+  expect(emptyAccount).toContain("No shipping address yet.");
+  expect(emptyAccount).toContain("Previous purchases");
+  expect(orderCards(emptyAccount)).toHaveLength(0);
+  expect(await history(cookie)).toContain("You haven’t placed any orders yet.");
 });

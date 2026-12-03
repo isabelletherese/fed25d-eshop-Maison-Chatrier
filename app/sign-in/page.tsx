@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getSignedInShopper } from "@/lib/supabase/session";
 import SignInForm from "./SignInForm";
@@ -18,6 +19,8 @@ async function Account({ searchParams }: Pick<PageProps<"/sign-in">, "searchPara
   const { returnTo: destination } = await searchParams;
   const returnTo = destination === "/checkout" ? destination : undefined;
   const shopper = await getSignedInShopper();
+
+  if (shopper && !returnTo) redirect("/account");
 
   if (shopper) {
     return (

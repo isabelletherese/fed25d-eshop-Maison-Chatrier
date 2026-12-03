@@ -2,11 +2,11 @@ import { expect, test } from "vitest";
 
 const baseUrl = process.env.TEST_BASE_URL || "http://localhost:3000";
 
-function signIn(email: string, password: string) {
+function signIn(email: string, password: string, returnTo?: string) {
   return fetch(new URL("/api/auth/sign-in", baseUrl), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password, returnTo: "/checkout" }),
+    body: JSON.stringify({ email, password, returnTo }),
   });
 }
 
@@ -39,7 +39,7 @@ test("A2 requires a valid session to sign out", async () => {
 });
 
 test("A2 preserves checkout on sign-in and clears the browser session on sign-out", async () => {
-  const response = await signIn(process.env.TEST_USER_EMAIL!, process.env.TEST_USER_PASSWORD!);
+  const response = await signIn(process.env.TEST_USER_EMAIL!, process.env.TEST_USER_PASSWORD!, "/checkout");
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ returnTo: "/checkout" });
 
@@ -61,4 +61,10 @@ test("A2 preserves checkout on sign-in and clears the browser session on sign-ou
   const signedOutPage = await fetch(new URL("/sign-in", baseUrl));
   expect(signedOutPage.status).toBe(200);
   expect(await signedOutPage.text()).toContain(">Sign in</h1>");
+});
+
+test("A3 sends standard sign-in to My account", async () => {
+  const response = await signIn(process.env.TEST_USER_EMAIL!, process.env.TEST_USER_PASSWORD!);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ returnTo: "/account" });
 });

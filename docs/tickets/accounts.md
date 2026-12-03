@@ -128,16 +128,27 @@ Give signed-in shoppers a private account overview based on the My account mocku
 
 ### Acceptance criteria
 
-- [ ] Select **Account** in the header or sign in normally and arrive at `/account`. Signing in from checkout still returns to `/checkout`.
-- [ ] Open `/account` signed out and land on `/sign-in`. Select **Sign out** from My account and verify that visiting `/account` again requires sign-in.
-- [ ] Open **Your profile** and see the account email. If available, see the name and phone labelled as details from the latest own order and its delivery address under **Last shipping address**.
+- [x] Select **Account** in the header or sign in normally and arrive at `/account`. Signing in from checkout still returns to `/checkout`.
+- [x] Open `/account` signed out and land on `/sign-in`. Select **Sign out** from My account and verify that visiting `/account` again requires sign-in.
+- [x] Open **Your profile** and see the account email. If available, see the name and phone labelled as details from the latest own order and its delivery address under **Last shipping address**.
 - [ ] Open My account with no orders and see **Welcome back.**, **No shipping address yet.**, and an empty **Previous purchases** section.
-- [ ] Open **Previous purchases** and see up to two own orders, newest first, with product photos, names, item counts, order numbers, dates, current demo statuses, and totals in SEK.
-- [ ] Select **View order** to open its confirmation. Select **My orders** or **View all orders** to open the full history.
-- [ ] Compare the page with the My account mockup. On desktop, see the account sidebar and two profile cards side by side. On mobile, see the menu above the content and the cards stacked. The page uses the shared storefront header and footer and shows the contact and care sections as text.
+- [x] Open **Previous purchases** and see up to two own orders, newest first, with product photos, names, item counts, order numbers, dates, current demo statuses, and totals in SEK.
+- [x] Select **View order** to open its confirmation. Select **My orders** or **View all orders** to open the full history.
+- [x] Compare the page with the My account mockup. On desktop, see the account sidebar and two profile cards side by side. On mobile, see the menu above the content and the cards stacked. The page uses the shared storefront header and footer and shows the contact and care sections as text.
 
 ### Done when
 
 - [ ] Every criterion passes by hand in the browser. Compare the desktop and mobile layouts against the mockup and document the agreed deviations.
 - [ ] Vitest checks access to `/account`, the empty state, the two latest own orders, and both sign-in destinations. Observe a test fail with the covered behavior temporarily broken, then restore it and verify it passes.
 - [ ] Record passing results for `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+
+### Verification notes
+
+- The account page uses the shared storefront header and footer. The overview keeps the sidebar and two profile cards from the mockup. On mobile, the menu comes before the profile, and the cards stack.
+- The sidebar shows Personal details, Address book, and Wishlist as unavailable controls. Both profile cards show an unavailable Edit control. Manage your details remains deferred. Contact and care remain text. The shipping card is titled **Last shipping address** and the purchases use stored order IDs, current demo statuses, and SEK totals.
+- To check in the browser, select **Account** while signed out, then sign in and confirm the account page opens. Use a shopper with no orders to check the welcome and empty sections. With orders, compare the account email and latest delivery details, open **View order**, and check both history links. Resize to mobile, then sign out and revisit `/account`. Start sign-in from checkout and confirm it returns to `/checkout`.
+
+The first failure is confirmed. Supabase returns HTTP 429 over_email_send_rate_limit when the test tries to create a fresh shopper. The sign-up route returns that to the test as HTTP 400, so the test stops before it reaches /account.
+
+No code changed. The empty-account check is still pending. We can rerun it once the email limit resets.
+

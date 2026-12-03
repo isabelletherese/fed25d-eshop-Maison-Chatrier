@@ -116,3 +116,23 @@ The agent built a private My orders page for signed-in shoppers. It shows their 
 The agent added the same service strip to the homepage and shopping bag. It shows delivery, returns, and personal assistance above the homepage newsletter and above the shopping bag footer, even when the bag is empty.
 
 **Changes**: After approval, the agent added a visual-only newsletter section to match the homepage mockup. The agent compared both pages with the mockups in Chrome, checked the mobile layout, and removed the last item from the bag. Both integration tests failed when a heading was changed and passed after it was restored. Build and lint passed. The full suite reported 22 passed and one failed. The existing registration test expected HTTP 401 before email confirmation and received HTTP 200. The commit is pending owner review.
+
+## Ticket 12
+
+**The answer**
+Added the members account. Codex designed it correctly except Some links missing in the sideboard due to no existing pages to link to. Will add this in a new ticket.
+
+4 tests failed:
+- Three tests were blocked by sign-up returning HTTP 400, including the empty-account test. The fourth expected a different catalogue image. The new sign-in regression test failed with the old destination and passed after restoring /account.
+
+- The second distinct failure is a stale catalogue test. It expects /catalog/coat.jpg, which commit a5b4568 removed. The belted wrap coat now renders /catalog/06-omlottkappa-01-framifran.png from the database, and that file exists.
+
+**Changes**
+The default build of Turbopack was blocked in Codex.
+Ran the npm run build command in a seperate terminal wich completed the build of Turbopack.
+The following failures remain:
+
+1. Supabase email rate limit — rerun the empty-account test and the two registration tests once Supabase accepts new sign-ups again.
+2. Catalogue image assertion — the test and database seed still reference the removed coat.jpg. They need to match the current assets, then the catalogue test can be rerun. Catalog-owner will resolve this issue.
+
+

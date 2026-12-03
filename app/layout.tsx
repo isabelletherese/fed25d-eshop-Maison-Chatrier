@@ -22,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               Maison Chatrier
             </Link>
             <div className="flex justify-center gap-6 sm:justify-end">
-              <Link href="/sign-in" className="hover:underline">Account</Link>
+              <Link href="/account" className="hover:underline">Account</Link>
               <BagLink />
             </div>
           </div>

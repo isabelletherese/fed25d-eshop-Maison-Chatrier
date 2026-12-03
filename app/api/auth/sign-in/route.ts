@@ -29,5 +29,5 @@ export async function POST(request: Request) {
     maxAge: expires_in,
   });
 
-  return Response.json({ returnTo: returnTo === "/checkout" ? "/checkout" : "/sign-in" });
+  return Response.json({ returnTo: returnTo === "/checkout" ? "/checkout" : "/account" });
 }
