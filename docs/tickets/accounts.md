@@ -193,7 +193,7 @@ Add a separate email change form to **Personal details**. Show that a requested 
 
 - [ ] Request a change in the separate email form on **Personal details**. See that the change is pending and that the current email is still displayed.
 - [ ] Complete the email confirmation, then sign in with the new address. See it on **Personal details** and **My account**.
-- [ ] Request an address that is already in use. See a clear error and verify that the current address stays the same.
+- [x] Request an address that is already in use. See a clear error and verify that the current address stays the same.
 
 ### Done when
 
@@ -237,3 +237,57 @@ Run the account checks that depend on Supabase sending confirmation emails or on
 
 - [ ] Record the browser and Vitest results against tickets 05, 12, 13, and 14. Update the original checkboxes when their full criteria are verified.
 - [ ] Run `npm test`, `npm run build`, and `npm run lint`. Record the results, including any remaining failures and the ticket they belong to. The known catalogue image assertion is tracked separately from these account checks.
+- [ ] **16 · Full-suite follow-up.** After the email-dependent checks pass, use the full `npm test` result to close ticket 16’s remaining verification item once the suite passes. Both address-book tests passed with the existing test shopper and require no confirmation link. The catalogue image failure is tracked separately.
+
+## 16: Open the address book and add a shipping address
+
+**Owner:** Accounts **User stories:** A6 **Blocked by:** 13
+
+### What to build
+
+Give signed-in shoppers a private **Address book** where they can see their saved shipping addresses from around the world and add a new one. Keep the latest order's delivery address on **My account**. Use the shared account menu and show saved addresses newest first.
+
+### Acceptance criteria
+
+- [x] Select **Address book** in the account menu or **Edit** on the **Last shipping address** card to open `/account/address-book`. Open the URL signed out and land on `/sign-in`.
+- [x] With no saved addresses, see **No saved addresses yet** and **Add address**, even if **Last shipping address** shows a previous delivery address.
+- [x] Select **Add address**, choose a country or territory, and enter a recipient name, street address, and city. Save with the phone field blank. See a confirmation and the new card with its country at the top of the list.
+- [x] Save a Swedish address using either `123 45` or `12345`. Save an address outside Sweden with a postcode containing letters and spaces, and another without a postcode. Save a region when applicable and see it on the card.
+- [x] Submit the form with a missing required field or an invalid Swedish postcode. See an error beside the relevant field and verify that the entered values remain available to correct.
+- [x] See the account menu beside the address book on desktop and above it on mobile, with **Address book** marked active.
+
+### Done when
+
+- [x] Verify every criterion by hand, including both entry links and the desktop and mobile layouts.
+- [x] In Vitest, verify signed-out access and the empty state by fetching the page. Use `POST /api/account/addresses` to verify Swedish and international postcode formats, optional region and phone, and field validation. Fetch the page to confirm that the newest test address appears first. Observe a test fail with the covered behavior broken, then restore it and verify it passes.
+- [ ] Record passing results for `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+
+
+### Verification notes
+
+- Sign in and open **Address book** from the account menu and from **Edit** on the **Last shipping address** card. Check the empty state with a test account that has no saved addresses. Add two addresses using `123 45` and `12345`, leave the phone blank, and see the newest card first. Submit an invalid postcode and a missing name to check the field errors and retained values.
+- Chrome verified both links, signed-out access, the empty state, validation and retained values, both postcode formats, and newest-first ordering. The account menu appeared beside the content at 1440 px and above it at 390 px.
+- Both address-book integration tests passed. The save test failed with HTTP 400 when spaced postcodes were temporarily rejected and passed after restoring the rule. The full suite reported 31 passed and 6 known failures involving test-account registration and the catalogue image. Lint and the Turbopack build passed.
+
+- The international address update was checked in Chrome on desktop and mobile with Swedish, UK, and Hong Kong addresses. Both Vitest address tests passed after the migration, as did lint and the build. Existing address books can apply `db/16-international-addresses.sql` to keep Swedish addresses and enable country and region fields.
+
+## 17: Edit and delete saved shipping addresses
+
+**Owner:** Accounts **User stories:** A6 **Blocked by:** 16
+
+### What to build
+
+Let signed-in shoppers edit and delete their own saved addresses from **Address book**. Start editing with the saved values, including country and region, and allow the shopper to cancel without saving. Ask for confirmation before deleting an address. Preserve previous order delivery details.
+
+### Acceptance criteria
+
+- [ ] Select **Edit** on a saved address and see its current values. Select **Cancel** and see the original card. Reopen the form, save a change, and see a confirmation and the updated card in the same position.
+- [ ] Submit the form with a missing required field or an invalid Swedish postcode. See an error beside the relevant field and verify that the entered values remain available to correct.
+- [ ] Select **Delete** and cancel the confirmation to keep the address. Confirm deletion and see it removed. Delete the last saved address and see the empty state again.
+- [ ] After changing or deleting a saved address, verify that **Last shipping address** and the corresponding order confirmation still show the original delivery details.
+
+### Done when
+
+- [ ] Verify every criterion by hand, including cancelling both edit and delete.
+- [ ] In Vitest, use `PATCH /api/account/addresses/[id]` and `DELETE /api/account/addresses/[id]` with test-created addresses. Verify updates to Swedish and international addresses, invalid fields, and deletion, and check that another shopper cannot edit or delete the addresses. Fetch the address book and test order to verify list order, the empty state, and the original delivery details. Observe a test fail with the covered behavior broken, then restore it and verify it passes.
+- [ ] Record passing results for `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.

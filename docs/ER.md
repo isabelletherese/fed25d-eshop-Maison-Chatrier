@@ -4,6 +4,7 @@
 erDiagram
     AUTH_USERS o|--o{ ORDERS : places
     AUTH_USERS ||--o| SHOPPER_PROFILES : has
+    AUTH_USERS ||--o{ SHIPPING_ADDRESSES : saves
     PRODUCTS ||--|{ PRODUCT_SIZES : offers
     ORDERS ||--|{ ORDER_ITEMS : contains
     PRODUCT_SIZES ||--o{ ORDER_ITEMS : identifies
@@ -17,6 +18,19 @@ erDiagram
         uuid user_id PK, FK
         text full_name
         text phone_number
+    }
+
+    SHIPPING_ADDRESSES {
+        uuid id PK
+        uuid user_id FK
+        text full_name
+        text street_address
+        text country_code
+        text region
+        text postcode
+        text city
+        text phone_number
+        timestamptz created_at
     }
 
     PRODUCTS {
@@ -77,6 +91,9 @@ erDiagram
 - My account and Personal details use the saved profile when it exists and the latest own order's name and phone otherwise. A null phone in a saved profile stays empty.
 - My account shows the latest own order's shipping address. Orders store the recipient details at checkout. Profile changes leave these order snapshots intact.
 - Supabase Auth manages the current email and pending email change. The profile stores no email address.
-- Removing a user cascades to their profile and orders. Removing an order cascades to its items.
+- Each saved shipping address belongs to one user. Only that user can view, update, or delete it.
+- A saved address requires a country or territory code and nonblank recipient name, street address, and city. Region and phone can be null. Swedish addresses require a five-digit postcode. Other addresses can store their local postcode format or a null postcode.
+- Saved addresses sort by creation time newest first. Editing an address preserves its creation time. Existing order delivery snapshots are independent of saved addresses.
+- Removing a user cascades to their profile, saved shipping addresses, and orders. Removing an order cascades to its items.
 - Removing a product cascades to its sizes. A size referenced by an order item cannot be deleted.
 - App tables have row-level security enabled with no browser policies. The shopping bag is stored in the browser.

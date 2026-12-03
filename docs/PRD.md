@@ -9,7 +9,7 @@ Maison Chatrier is a fictional high-fashion boutique for shoppers discovering it
 | Who               | What they can do                                                                                                 |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Visitor           | Browse, search, filter and sort the collection, view a product, manage a shopping bag, and register or sign in.  |
-| Signed-in shopper | Do everything a visitor can do, place a demo order, view their own confirmation and order history, update their personal details, and sign out. |
+| Signed-in shopper | Do everything a visitor can do, place a demo order, view their own confirmation and order history, update their personal details, manage saved shipping addresses, and sign out. |
 
 ## Pages
 
@@ -23,6 +23,7 @@ Maison Chatrier is a fictional high-fashion boutique for shoppers discovering it
 | `/sign-in`         | Email and password sign-in.                                                                                  | Everyone                     |
 | `/account`         | My account, with profile details, last shipping address, and the two most recent purchases.                  | Signed-in shoppers           |
 | `/account/personal-details` | Personal details, with forms to update name and phone and request a confirmed change of account email. | Signed-in shoppers |
+| `/account/address-book` | Saved shipping addresses from around the world and a form to add or edit an address. | Signed-in shoppers |
 | `/checkout`        | Order review and Swedish delivery address form.                                                              | Signed-in shoppers           |
 | `/orders/[id]`     | Confirmation with the order number, items, and total.                                                        | Shopper who placed the order |
 | `/orders`          | My orders, with the shopper's purchases and their current demo statuses.                                     | Signed-in shoppers           |
@@ -98,6 +99,20 @@ As a signed-in shopper, I want to request an email change and confirm it by emai
 - [ ] Complete the email confirmation, then sign in with the new address. See it on **Personal details** and **My account**.
 - [ ] Request an address that is already in use. See a clear error and verify that the current address stays the same.
 
+**A6. Manage saved shipping addresses**
+
+As a signed-in shopper, I want to add, edit, and delete my saved shipping addresses, so that I can keep them up to date in my account.
+
+- [ ] Select **Address book** in the account menu or **Edit** on the **Last shipping address** card to open `/account/address-book`. Open the URL signed out and land on `/sign-in`.
+- [ ] With no saved addresses, see **No saved addresses yet** and **Add address**, even if **Last shipping address** shows a previous delivery address.
+- [ ] Select **Add address**, choose a country or territory, and enter a recipient name, street address, and city. Save with the phone field blank. See a confirmation and the new card with its country at the top of the list.
+- [ ] Save a Swedish address using either `123 45` or `12345`. Save an address outside Sweden with a postcode containing letters and spaces, and another without a postcode. Save a region when applicable and see it on the card.
+- [ ] Submit the form with a missing required field or an invalid Swedish postcode. See an error beside the relevant field and verify that the entered values remain available to correct.
+- [ ] Select **Edit** on a saved address and see its current values. Select **Cancel** and see the original card. Reopen the form, save a change, and see a confirmation and the updated card in the same position.
+- [ ] Select **Delete** and cancel the confirmation to keep the address. Confirm deletion and see it removed. Delete the last saved address and see the empty state again.
+- [ ] After changing or deleting a saved address, verify that **Last shipping address** and the corresponding order confirmation still show the original delivery details.
+- [ ] See the account menu beside the address book on desktop and above it on mobile, with **Address book** marked active.
+
 ### Orders (O)
 
 **O1. Manage a shopping bag**  
@@ -159,6 +174,9 @@ As a shopper, I want to see the boutique’s delivery, returns, and assistance i
 | POST   | `/api/auth/sign-out` | Current session                                                             | Signed-in shopper              | 204 signed out                                                                                                                 |
 | PATCH | `/api/account/personal-details` | Name and optional phone number | Signed-in shopper | 200 profile saved, 400 name required, 401 sign-in required |
 | POST | `/api/account/email-change` | New email address | Signed-in shopper | 202 confirmation requested, 400 change request rejected, 401 sign-in required |
+| POST | `/api/account/addresses` | Country, recipient name, street address, city, region and phone if provided, postcode required in Sweden | Signed-in shopper | 201 address saved, 400 invalid fields, 401 sign-in required |
+| PATCH | `/api/account/addresses/[id]` | Address ID, country, recipient name, street address, city, region and phone if provided, postcode required in Sweden | Signed-in shopper | 200 address updated, 400 invalid fields, 401 sign-in required, 404 address unavailable to shopper |
+| DELETE | `/api/account/addresses/[id]` | Address ID | Signed-in shopper | 204 address deleted, 401 sign-in required, 404 address unavailable to shopper |
 | POST   | `/api/bag/quote`     | Product-size IDs and quantities from the browser bag                        | Everyone                       | 200 bag lines with current prices and total                                                                                    |
 | POST   | `/api/orders`        | Product-size IDs, quantities, full name, street address, postcode, and city | Signed-in shopper              | 201 created with confirmation URL, 400 missing required field, 401 sign-in required, 409 insufficient stock with affected line |
 
@@ -173,6 +191,7 @@ As a shopper, I want to see the boutique’s delivery, returns, and assistance i
 | Order placement and confirmation | Orders        | Orders      | Validate availability, save the order and its item snapshots, and decrement stock in one transaction. Confirmation and history use the signed-in shopper's identity. |
 | Account order preview | Orders | Accounts | My account uses the same shopper ownership, order details, totals, and demo status rules as My orders. Guest orders stay outside the signed-in shopper's preview. |
 | Profile fallback | Orders | Accounts | Personal details and My account can use the name and phone from the latest own order until the shopper saves a profile. Profile changes leave existing order details intact. |
+| Saved addresses and order history | Accounts | Orders | Saved addresses belong to the shopper. Changes to them leave checkout and the delivery snapshots on existing orders intact. |
 
 ## Testing
 
@@ -183,15 +202,16 @@ As a shopper, I want to see the boutique’s delivery, returns, and assistance i
 - For A3, fetch `/account` to verify sign-in is required and check the profile, empty state, and two most recent own purchases with test-created orders. Check the standard and checkout sign-in destinations through `/api/auth/sign-in`. In the browser, compare desktop and mobile against the My account mockup and verify the order links and sign-out.
 - For A4, check that signed-out access redirects and that shoppers without a saved profile see their latest own order values or blank fields. Through the profile handler, save a test profile, clear the phone, and submit a blank name. Fetch both account pages to verify the saved values and confirm that the order retains its original details. Check navigation and layout in the browser.
 - For A5, use a test-created shopper to verify a successful email change request, the current address before confirmation, and rejection of an address already in use. Complete the confirmation by email in the browser and verify sign-in and both account pages with the new address.
+- For A6, fetch the private page and use the address handlers to add, edit, and delete test-created addresses. Check both Swedish postcode formats, international postcodes and optional regions, validation errors, list order, empty state, and that edit or delete is unavailable to another shopper. Verify that an existing test order retains its delivery details. In the browser, check both entry links, desktop and mobile layout, form cancellation, and deletion confirmation.
 - Check bag quotes, successful order placement, missing address fields, and insufficient stock with no partial order or stock changes. Check the confirmation snapshot and access to another shopper's order.
 - Check that My orders shows only the signed-in shopper's orders in newest-first order, including the four status windows. Use orders with controlled placement times to test the thresholds without waiting.
 - Load test configuration through Vite's `loadEnv`. Use the configured test customer for sign-in and isolate test-created records with `test-…` names. Remove only records created by the test in `afterAll`.
 
 ## Out of scope
 
-Real payments and fulfillment, shipping fees and delivery options, order confirmation emails, password reset, saved addresses, checkout autofill from the personal profile, wishlists, and an admin panel.
+Real payments and fulfillment, shipping fees and delivery options, order confirmation emails, password reset, choosing saved addresses in checkout, default addresses, custom address labels, checkout autofill from the personal profile, wishlists, and an admin panel.
 
-My account defers Address book, the shipping address Edit control, Wishlist, and Manage your details until their features are available. Links from the contact and care sections are deferred until those destinations exist.
+My account defers Wishlist and Manage your details until their features are available. Links from the contact and care sections are deferred until those destinations exist.
 
 ## Open questions
 

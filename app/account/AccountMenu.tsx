@@ -5,6 +5,7 @@ const links = [
   { href: "/account", label: "Account overview" },
   { href: "/orders", label: "My orders" },
   { href: "/account/personal-details", label: "Personal details" },
+  { href: "/account/address-book", label: "Address book" },
 ];
 
 export default function AccountMenu({ currentPath }: { currentPath: string }) {
@@ -22,7 +23,6 @@ export default function AccountMenu({ currentPath }: { currentPath: string }) {
           {label}
         </Link>
       ))}
-      <button type="button" disabled className="px-5 py-4 text-left text-stone-600">Address book</button>
       <button type="button" disabled className="px-5 py-4 text-left text-stone-600">Wishlist</button>
       <div className="px-5 py-4 text-left"><SignOutButton /></div>
     </nav>

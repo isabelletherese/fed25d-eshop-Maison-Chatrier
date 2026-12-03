@@ -60,9 +60,9 @@ async function AccountOverview() {
               <div className="min-h-[205px] border border-stone-300 bg-[#faf9f6] p-6 text-sm">
                 <div className="mb-6 flex items-baseline justify-between gap-3">
                   <h3 className="text-[0.65rem] uppercase">Last shipping address</h3>
-                  <button type="button" disabled aria-label="Edit last shipping address" className="text-xs text-stone-600">
+                  <Link href="/account/address-book" aria-label="Edit last shipping address" className="text-xs hover:underline">
                     Edit <span aria-hidden="true">↗</span>
-                  </button>
+                  </Link>
                 </div>
                 {latestOrder ? (
                   <>

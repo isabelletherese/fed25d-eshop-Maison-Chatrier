@@ -28,6 +28,23 @@ create table if not exists public.shopper_profiles (
 
 alter table public.shopper_profiles enable row level security;
 
+create table if not exists public.shipping_addresses (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  full_name text not null check (btrim(full_name) <> ''),
+  street_address text not null check (btrim(street_address) <> ''),
+  country_code text not null default 'SE' check (country_code ~ '^[A-Z]{2}$'),
+  region text,
+  postcode text,
+  city text not null check (btrim(city) <> ''),
+  phone_number text,
+  created_at timestamptz not null default now(),
+  constraint shipping_addresses_swedish_postcode_check
+    check (country_code <> 'SE' or (postcode is not null and postcode ~ '^[0-9]{5}$'))
+);
+
+alter table public.shipping_addresses enable row level security;
+
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users (id) on delete cascade,

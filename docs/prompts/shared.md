@@ -168,3 +168,17 @@ Shoppers can request a new email address from **Personal details**. Their curren
 A separate form shows when a change is pending and gives an error if the address is already in use. After confirmation, the shopper returns to sign-in and can use the new address.
 
 The error for an address already in use was checked in the browser. The Supabase email template still needs to be configured, and the full confirmation flow is listed in ticket 15.
+
+## Ticket 16
+
+**The answer**
+
+Signed-in shoppers can open **Address book** from the account menu or from **Edit** beside their last shipping address. They can add shipping addresses from around the world and see the newest one first.
+
+**The changes**
+
+- The new page shows an empty message until the shopper saves an address. The form lets shoppers choose a country and enter a region when needed. It accepts both Swedish postcode formats and keeps the local postcode for addresses outside Sweden. Phone numbers are optional.
+
+- Changed the answer so that world-wide adresses can be added and not just Swedish adresses.
+
+The page was checked on desktop and mobile, and both address book tests passed. The full test suite follow-up is listed in ticket 15. Editing and deleting saved addresses are covered by ticket 17.
