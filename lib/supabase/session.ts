@@ -20,7 +20,7 @@ export function authRequest(path: string, options?: RequestInit) {
   });
 }
 
-export async function getSignedInShopper(): Promise<{ id: string; email: string } | null> {
+export async function getSignedInShopper(): Promise<{ id: string; email: string; pendingEmail?: string } | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
@@ -29,6 +29,6 @@ export async function getSignedInShopper(): Promise<{ id: string; email: string 
   });
   if (!response.ok) return null;
 
-  const { id, email } = await response.json();
-  return { id, email };
+  const { id, email, new_email } = await response.json();
+  return { id, email, pendingEmail: new_email };
 }

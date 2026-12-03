@@ -136,3 +136,14 @@ The following failures remain:
 2. Catalogue image assertion — the test and database seed still reference the removed coat.jpg. They need to match the current assets, then the catalogue test can be rerun. Catalog-owner will resolve this issue.
 
 
+## Ticket 13
+
+**The answer**
+
+Shoppers can open **Personal details** from **My account** to view their email and update their name and phone number.
+
+**The changes**
+
+The account menu and **Edit** link now open the same page. The form suggests details from the latest order until the shopper saves a profile. Saved details appear in **My account**, and past orders keep their original details.
+
+The form was checked on desktop and mobile. The check for a new shopper with no orders is still pending and is listed in ticket 15.

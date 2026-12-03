@@ -2,8 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import OrderCards from "@/app/_components/OrderCards";
-import SignOutButton from "@/app/sign-in/SignOutButton";
+import AccountMenu from "./AccountMenu";
 import { getShopperOrders } from "@/lib/shopper-orders";
+import { getShopperProfile } from "@/lib/shopper-profile";
 import { getSignedInShopper } from "@/lib/supabase/session";
 
 export default function AccountPage() {
@@ -20,9 +21,10 @@ async function AccountOverview() {
   const shopper = await getSignedInShopper();
   if (!shopper) redirect("/sign-in");
 
-  const orders = await getShopperOrders(shopper.id, 2);
+  const [orders, profile] = await Promise.all([getShopperOrders(shopper.id, 2), getShopperProfile(shopper.id)]);
   const latestOrder = orders[0];
-  const firstName = latestOrder?.full_name.trim().split(/\s+/)[0];
+  const personalDetails = profile ?? latestOrder;
+  const firstName = personalDetails?.full_name.trim().split(/\s+/)[0];
 
   return (
     <>
@@ -33,16 +35,7 @@ async function AccountOverview() {
       </header>
 
       <div className="grid gap-x-8 gap-y-8 pt-10 md:grid-cols-[minmax(10rem,252px)_minmax(0,1fr)] lg:gap-x-[68px]">
-        <nav aria-label="Account" className="flex flex-col items-stretch gap-3 text-xs md:col-start-1 md:row-start-1">
-          <Link href="/account" aria-current="page" className="border-l-2 border-[#532632] bg-[#ebe9e1] px-5 py-4 text-[#532632]">
-            Account overview
-          </Link>
-          <Link href="/orders" className="px-5 py-4 hover:underline">My orders</Link>
-          <button type="button" disabled className="px-5 py-4 text-left text-stone-600">Personal details</button>
-          <button type="button" disabled className="px-5 py-4 text-left text-stone-600">Address book</button>
-          <button type="button" disabled className="px-5 py-4 text-left text-stone-600">Wishlist</button>
-          <div className="px-5 py-4 text-left"><SignOutButton /></div>
-        </nav>
+        <AccountMenu currentPath="/account" />
 
         <div className="min-w-0 md:col-start-2 md:row-span-2 md:row-start-1">
           <section aria-labelledby="your-profile">
@@ -51,16 +44,16 @@ async function AccountOverview() {
               <div className="min-h-[205px] border border-stone-300 bg-[#faf9f6] p-6 text-sm">
                 <div className="mb-6 flex items-baseline justify-between gap-3">
                   <h3 className="text-[0.65rem] uppercase">Personal details</h3>
-                  <button type="button" disabled aria-label="Edit personal details" className="text-xs text-stone-600">
+                  <Link href="/account/personal-details" aria-label="Edit personal details" className="text-xs hover:underline">
                     Edit <span aria-hidden="true">↗</span>
-                  </button>
+                  </Link>
                 </div>
                 <p className="wrap-anywhere">{shopper.email}</p>
-                {latestOrder && (
+                {personalDetails && (
                   <div className="mt-3">
-                    <p className="mb-1 text-xs text-stone-600">Details from your latest order</p>
-                    <p className="font-serif text-2xl">{latestOrder.full_name}</p>
-                    {latestOrder.phone_number && <p className="mt-2 text-stone-600">{latestOrder.phone_number}</p>}
+                    {!profile && <p className="mb-1 text-xs text-stone-600">Details from your latest order</p>}
+                    <p className="font-serif text-2xl wrap-anywhere">{personalDetails.full_name}</p>
+                    {personalDetails.phone_number && <p className="mt-2 text-stone-600">{personalDetails.phone_number}</p>}
                   </div>
                 )}
               </div>

@@ -20,6 +20,14 @@ create table if not exists public.product_sizes (
   unique (product_id, size)
 );
 
+create table if not exists public.shopper_profiles (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  full_name text not null check (btrim(full_name) <> ''),
+  phone_number text
+);
+
+alter table public.shopper_profiles enable row level security;
+
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users (id) on delete cascade,

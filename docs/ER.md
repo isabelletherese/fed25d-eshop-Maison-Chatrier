@@ -3,6 +3,7 @@
 ```mermaid
 erDiagram
     AUTH_USERS o|--o{ ORDERS : places
+    AUTH_USERS ||--o| SHOPPER_PROFILES : has
     PRODUCTS ||--|{ PRODUCT_SIZES : offers
     ORDERS ||--|{ ORDER_ITEMS : contains
     PRODUCT_SIZES ||--o{ ORDER_ITEMS : identifies
@@ -10,6 +11,12 @@ erDiagram
     AUTH_USERS {
         uuid id PK
         text email
+    }
+
+    SHOPPER_PROFILES {
+        uuid user_id PK, FK
+        text full_name
+        text phone_number
     }
 
     PRODUCTS {
@@ -66,7 +73,10 @@ erDiagram
 - The order ID serves as the order number. Order totals use saved line quantities, unit prices, and any saved discount.
 - Status is calculated from the order's placement time when My orders or My account is loaded.
 - A guest order has no `user_id`. My account selects only orders with the signed-in user's ID.
-- My account uses `AUTH_USERS.email` and shows available delivery details from the latest owned order. The order stores the recipient details at checkout. My account adds no tables.
-- Removing a user cascades to their orders. Removing an order cascades to its items.
+- Each shopper has at most one profile. A saved profile requires a nonblank full name and allows a null phone number.
+- My account and Personal details use the saved profile when it exists and the latest own order's name and phone otherwise. A null phone in a saved profile stays empty.
+- My account shows the latest own order's shipping address. Orders store the recipient details at checkout. Profile changes leave these order snapshots intact.
+- Supabase Auth manages the current email and pending email change. The profile stores no email address.
+- Removing a user cascades to their profile and orders. Removing an order cascades to its items.
 - Removing a product cascades to its sizes. A size referenced by an order item cannot be deleted.
 - App tables have row-level security enabled with no browser policies. The shopping bag is stored in the browser.

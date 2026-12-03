@@ -9,7 +9,7 @@ Maison Chatrier is a fictional high-fashion boutique for shoppers discovering it
 | Who               | What they can do                                                                                                 |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Visitor           | Browse, search, filter and sort the collection, view a product, manage a shopping bag, and register or sign in.  |
-| Signed-in shopper | Do everything a visitor can do, place a demo order, view their own confirmation and order history, and sign out. |
+| Signed-in shopper | Do everything a visitor can do, place a demo order, view their own confirmation and order history, update their personal details, and sign out. |
 
 ## Pages
 
@@ -22,6 +22,7 @@ Maison Chatrier is a fictional high-fashion boutique for shoppers discovering it
 | `/sign-up`         | Email and password registration and the email confirmation prompt.                                           | Everyone                     |
 | `/sign-in`         | Email and password sign-in.                                                                                  | Everyone                     |
 | `/account`         | My account, with profile details, last shipping address, and the two most recent purchases.                  | Signed-in shoppers           |
+| `/account/personal-details` | Personal details, with forms to update name and phone and request a confirmed change of account email. | Signed-in shoppers |
 | `/checkout`        | Order review and Swedish delivery address form.                                                              | Signed-in shoppers           |
 | `/orders/[id]`     | Confirmation with the order number, items, and total.                                                        | Shopper who placed the order |
 | `/orders`          | My orders, with the shopper's purchases and their current demo statuses.                                     | Signed-in shoppers           |
@@ -73,11 +74,29 @@ As a signed-in shopper, I want to see my account details and recent purchases, s
 
 - [ ] Select **Account** in the header or sign in normally and arrive at `/account`. Signing in from checkout still returns to `/checkout`.
 - [ ] Open `/account` signed out and land on `/sign-in`. Select **Sign out** from My account and verify that visiting `/account` again requires sign-in.
-- [ ] Open **Your profile** and see the account email. If available, see the name and phone labelled as details from the latest own order and its delivery address under **Last shipping address**.
-- [ ] Open My account with no orders and see **Welcome back.**, **No shipping address yet.**, and an empty **Previous purchases** section.
+- [ ] Open **Your profile** and see the account email. See the saved name and phone when a profile exists. Otherwise, see any available name and phone labelled as details from the latest own order. See that order’s delivery address under **Last shipping address**.
+- [ ] Open My account with no orders and no saved profile and see **Welcome back.**, **No shipping address yet.**, and an empty **Previous purchases** section.
 - [ ] Open **Previous purchases** and see up to two own orders, newest first, with product photos, names, item counts, order numbers, dates, current demo statuses, and totals in SEK.
 - [ ] Select **View order** to open its confirmation. Select **My orders** or **View all orders** to open the full history.
 - [ ] Compare the page with the My account mockup. On desktop, see the account sidebar and two profile cards side by side. On mobile, see the menu above the content and the cards stacked. The page uses the shared storefront header and footer and shows the contact and care sections as text.
+
+**A4. View and update personal details**
+
+As a signed-in shopper, I want to view and update my name and phone number, so that my account shows my current details.
+
+- [ ] Select **Personal details** in the account menu or **Edit** on the personal details card. Both open `/account/personal-details`. Open the URL signed out and land on `/sign-in`.
+- [ ] See the current account email and saved name and phone. Before saving a profile, see name and phone prefilled from the latest own order when available, or blank when there are no orders.
+- [ ] Edit the name or phone and select **Save changes**. See a success message and the updated values after reloading the page and opening **My account**. Clear the phone and verify that both pages keep it empty after saving.
+- [ ] Submit a blank name. See an error at the name field, keep the entered values, and verify that the saved profile did not change.
+- [ ] On desktop, see the form beside the shared account menu. On mobile, see it below the menu. **Personal details** is active, and the storefront header and footer are visible.
+
+**A5. Change account email**
+
+As a signed-in shopper, I want to request an email change and confirm it by email, so that I can sign in with my new address securely.
+
+- [ ] Request a change in the separate email form on **Personal details**. See that the change is pending and that the current email is still displayed.
+- [ ] Complete the email confirmation, then sign in with the new address. See it on **Personal details** and **My account**.
+- [ ] Request an address that is already in use. See a clear error and verify that the current address stays the same.
 
 ### Orders (O)
 
@@ -135,9 +154,11 @@ As a shopper, I want to see the boutique’s delivery, returns, and assistance i
 | Method | Route                | Takes                                                                       | Who may call it                | Status codes                                                                                                                   |
 | ------ | -------------------- | --------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | POST   | `/api/auth/sign-up`  | Email, password, optional checkout return destination                       | Visitor                        | 202 accepted, 400 registration failed                                                                                          |
-| GET    | `/api/auth/confirm`  | Supabase confirmation token and optional checkout return destination        | Visitor with confirmation link | 303 redirect to sign-in, 400 invalid confirmation                                                                              |
+| GET    | `/api/auth/confirm`  | Supabase confirmation token, confirmation purpose, and optional checkout return destination        | Visitor with confirmation link | 303 redirect to sign-in, 400 invalid confirmation                                                                              |
 | POST   | `/api/auth/sign-in`  | Email, password, optional checkout return destination                       | Visitor                        | 200 signed in, 401 sign-in failed                                                                                              |
 | POST   | `/api/auth/sign-out` | Current session                                                             | Signed-in shopper              | 204 signed out                                                                                                                 |
+| PATCH | `/api/account/personal-details` | Name and optional phone number | Signed-in shopper | 200 profile saved, 400 name required, 401 sign-in required |
+| POST | `/api/account/email-change` | New email address | Signed-in shopper | 202 confirmation requested, 400 change request rejected, 401 sign-in required |
 | POST   | `/api/bag/quote`     | Product-size IDs and quantities from the browser bag                        | Everyone                       | 200 bag lines with current prices and total                                                                                    |
 | POST   | `/api/orders`        | Product-size IDs, quantities, full name, street address, postcode, and city | Signed-in shopper              | 201 created with confirmation URL, 400 missing required field, 401 sign-in required, 409 insufficient stock with affected line |
 
@@ -151,6 +172,7 @@ As a shopper, I want to see the boutique’s delivery, returns, and assistance i
 | Session and checkout return      | Accounts      | Orders      | The server can identify the signed-in shopper. Sign-up, confirmation and sign-in preserve the checkout return destination when applicable.                           |
 | Order placement and confirmation | Orders        | Orders      | Validate availability, save the order and its item snapshots, and decrement stock in one transaction. Confirmation and history use the signed-in shopper's identity. |
 | Account order preview | Orders | Accounts | My account uses the same shopper ownership, order details, totals, and demo status rules as My orders. Guest orders stay outside the signed-in shopper's preview. |
+| Profile fallback | Orders | Accounts | Personal details and My account can use the name and phone from the latest own order until the shopper saves a profile. Profile changes leave existing order details intact. |
 
 ## Testing
 
@@ -159,15 +181,17 @@ As a shopper, I want to see the boutique’s delivery, returns, and assistance i
 - For O5, fetch `/` and `/bag` and check for a 200 response and all three headings and descriptions in order. In the browser, check placement against the mockups and confirm that the strip is visible with items in the bag and after removing the last item.
 - Check registration, unconfirmed and incorrect sign-in, checkout return, and sign-out. Use the browser for the email link and for bag persistence across refresh and sign-in.
 - For A3, fetch `/account` to verify sign-in is required and check the profile, empty state, and two most recent own purchases with test-created orders. Check the standard and checkout sign-in destinations through `/api/auth/sign-in`. In the browser, compare desktop and mobile against the My account mockup and verify the order links and sign-out.
+- For A4, check that signed-out access redirects and that shoppers without a saved profile see their latest own order values or blank fields. Through the profile handler, save a test profile, clear the phone, and submit a blank name. Fetch both account pages to verify the saved values and confirm that the order retains its original details. Check navigation and layout in the browser.
+- For A5, use a test-created shopper to verify a successful email change request, the current address before confirmation, and rejection of an address already in use. Complete the confirmation by email in the browser and verify sign-in and both account pages with the new address.
 - Check bag quotes, successful order placement, missing address fields, and insufficient stock with no partial order or stock changes. Check the confirmation snapshot and access to another shopper's order.
 - Check that My orders shows only the signed-in shopper's orders in newest-first order, including the four status windows. Use orders with controlled placement times to test the thresholds without waiting.
 - Load test configuration through Vite's `loadEnv`. Use the configured test customer for sign-in and isolate test-created records with `test-…` names. Remove only records created by the test in `afterAll`.
 
 ## Out of scope
 
-Real payments and fulfillment, shipping fees and delivery options, order confirmation emails, password reset, profile editing, saved addresses, wishlists, and an admin panel.
+Real payments and fulfillment, shipping fees and delivery options, order confirmation emails, password reset, saved addresses, checkout autofill from the personal profile, wishlists, and an admin panel.
 
-My account defers the Personal details, Address book, Wishlist, Edit, and Manage your details controls until those features are available. Links from the contact and care sections are deferred until those destinations exist.
+My account defers Address book, the shipping address Edit control, Wishlist, and Manage your details until their features are available. Links from the contact and care sections are deferred until those destinations exist.
 
 ## Open questions
 
