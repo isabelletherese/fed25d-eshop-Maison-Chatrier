@@ -90,6 +90,15 @@ The agent linked collection cards to product pages that show photos, fit, color,
 
 **Changes**: After review feedback, the agent added collapsible product information, the dispatch message, and smaller images to better match the mockup. The product integration test failed when XS was made selectable and passed after the fix. In the final run, 18 of 19 tests passed. The registration test received HTTP 200 instead of 401 before email confirmation. Lint and typechecking passed. The default Turbopack production build passed in the owner's macOS terminal after the agent's attempt hit a local worker port restriction.
 
+## Ticket 07.1
+
+> $implement ticket 07.1
+
+**The answer**:
+The agent built the product photo gallery from the mockup using the existing photo paths. Selecting a thumbnail updates the main image, the active underline, and the counter while preserving the selected size.
+
+**Changes**: After feedback, the agent added arrows that scroll the thumbnail row when it overflows. Chrome verification covered one, two, and fifteen photos, including arrow navigation at mobile width. All three gallery tests, build, and lint passed. The full suite reported 24 passed and four failures in collection, registration, and order history.
+
 ## Ticket 08
 
 > $implement ticket 08
