@@ -304,3 +304,44 @@ Let signed-in shoppers edit and delete their own saved addresses from **Address 
 - Chrome verified the desktop and mobile layouts, prefilled country and region, both kinds of cancellation, validation feedback, stable ordering, and the empty state after deletion. The test order and **Last shipping address** kept the original delivery details. The order confirmation currently shows the order number and items. Showing a shipping address on that page requires an Orders change.
 - The edit integration test failed with a temporary HTTP 201 and passed after HTTP 200 was restored. The two-shopper test stops during test account registration and is tracked in ticket 15.
 
+
+## 22: Send a confirmation from a paid order
+
+**Owner:** Accounts   **User stories:** A7   **Blocked by:** 18
+
+### What to build
+
+Expose an Accounts operation that accepts an order ID after commit. Read the stored contact address and purchase snapshot from Postgres. Use fetch in the server email adapter with a timeout and Zod validation at external boundaries. Report accepted, failed, or uncertain to Orders.
+
+### Acceptance criteria
+
+- [ ] A paid guest order uses the checkout contact address saved on that order. A paid signed-in order uses its saved account address even after a profile email change.
+- [ ] The email includes the order number, products, sizes, quantities, and paid SEK total after any saved discount.
+- [ ] Record the attempt and update the order’s last successful send time only after Resend accepts it. An unpaid order sends nothing.
+
+### Done when
+
+- [ ] **Vitest against the dev server.** Use test-created paid guest and account orders from the dev database and invoke the same Accounts operation the webhook will call. Capture sends in a local Resend test server and assert two distinct saved addresses, line items, discounted total, and recorded outcome. Verify the webhook delivery itself in ticket 29.
+- [ ] **Manual verification.** Inspect both captured messages against their seeded orders, then simulate a provider failure and check the recorded outcome. Use the test server for these checks.
+- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+
+## 23: Resend a paid order confirmation
+
+**Owner:** Accounts   **User stories:** A8   **Blocked by:** 22
+
+### What to build
+
+Add Send again beside View order for a signed-in shopper’s own paid orders. An atomic, time-limited claim allows one active email attempt per order. Use the stored successful send time for the minute limit, including automatic sends.
+
+### Acceptance criteria
+
+- [ ] An owner can resend a paid order and sees confirmation after acceptance. A guest, another shopper, or the owner of an unpaid order cannot trigger an email.
+- [ ] Two concurrent requests produce one provider call and an in-progress response. Within one minute of a successful send, the customer sees the remaining wait.
+- [ ] A timeout shows that the send could not be confirmed. Retry within the provider’s 24-hour window with the same key and payload, including an uncertain automatic send. A fresh allowed attempt gets a unique key after a confirmed failure, the end of the reuse window, or expiry of the cooldown following success, as applicable.
+
+### Done when
+
+- [ ] **Vitest against the dev server.** Use the resend handler and local test server with paid and unpaid test orders. Cover ownership, guest access, a held concurrent call, cooldown, accepted-but-timed-out delivery, same-key retry, and a fresh key for a new allowed attempt.
+- [ ] **Manual verification.** Open My orders in two tabs, check button eligibility and feedback, and compare the results with captured sends.
+- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.

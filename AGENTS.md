@@ -34,7 +34,8 @@ The stakeholder fixed these requirements. Don't ask about them, and don't change
 ## Scope
 
 - Each user story needs one error case, not every status code
-- Plan stage 1 only. Put ideas for stage 2 and an admin panel under Out of scope. They get their own grilling later, which adds to the same PRD, ER and tickets
+- Plan stage 2 now, and add to the same PRD, ER and tickets. Put ideas for an
+  admin panel under Out of scope, unless the group has already built one
 
 ## Verify
 

@@ -326,7 +326,7 @@ Let shoppers choose which garment photo appears in the main image on the product
 
 ### Done when
 
-- [ ] Every criterion passes by hand in the browser, and the tests, build, and lint pass.
+- [x] Every criterion passes by hand in the browser, and the tests, build, and lint pass.
 - [x] Run Vitest against the dev server. Fetch `/products/[slug]` for test products with fifteen photos, two photos, and one photo, expect HTTP 200, and check the rendered initial gallery for each. Temporarily break the initial photo selection, observe the test fail, restore it, and verify it passes.
 - [x] Record the output of `npm test`, `npm run build`, and `npm run lint`, plus the browser verification results and any agreed design deviations or deferred elements.
 
@@ -381,3 +381,86 @@ expected 202 from sign-up.
 ```
 
 Build and lint exited with code 0.
+
+
+## 19: Expose reservation-aware availability
+
+**Owner:** Catalog   **User stories:** C3, O2   **Blocked by:** 18
+
+### What to build
+
+Use Postgres to show purchasable stock. Catalog supplies Orders with the operations to check available stock and reserve quantities, and to deduct reserved quantities on payment. The operations take the same Postgres transaction that Orders uses to write the order or change its status.
+
+### Acceptance criteria
+
+- [ ] A size with its last unit reserved appears as Temporarily unavailable and cannot be selected. A size with zero stock appears as Sold out.
+- [ ] Release a pending reservation and reload. The size is selectable again without a stock deduction. After a reserved unit is paid for and deducted, it stays unavailable when physical stock reaches zero.
+- [ ] The garment stays visible in the collection without a stock label.
+
+### Done when
+
+- [ ] **Vitest against the dev server.** Seed test sizes and pending order items, fetch the product page and use the bag quote handler to verify purchasable quantities before and after releasing a reservation. The atomic payment deduction is verified through the webhook in ticket 27.
+- [ ] **Manual verification.** Use a seeded reservation to compare product and bag availability, then release it and check the same product again.
+- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+
+## 20: Index and search the collection
+
+**Owner:** Catalog   **User stories:** C2   **Blocked by:** nothing
+
+### What to build
+
+Build the Algolia index from Postgres with a repeatable script. Use one record per product UUID with storefront fields, sort attributes, and stock per size. Put provider calls in the server search adapter with a timeout and validate external input with Zod.
+
+### Acceptance criteria
+
+- [ ] Run the indexing script twice and see one record per product. Change and remove test products, rebuild, and see the updated results without obsolete records.
+- [ ] Open the collection with an empty query and see four products in curated order. Use Previous or Next and see Page X of Y.
+- [ ] Search by product name, prefix, or a supported typo. Pagination retains the query, and a search with no matches shows the empty state.
+
+### Done when
+
+- [ ] **Vitest against the dev server.** Index isolated test products and fetch the collection page and its search handler. Verify stable records, curated order, four results per page, prefix and typo matches, and the empty state.
+- [ ] **Manual verification.** Run the script and browse two pages with and without a search query.
+- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+
+## 21: Keep filters, sorting, and page in the URL
+
+**Owner:** Catalog   **User stories:** C2   **Blocked by:** 20
+
+### What to build
+
+Apply the category filter before sorting and pagination. Configure the four agreed Algolia sort replicas by script and keep the collection controls usable when search is unavailable.
+
+### Acceptance criteria
+
+- [ ] Choose price ascending or descending or name A–Z or Z–A and see that order across page boundaries. Equal prices retain curated order.
+- [ ] Changing search, category, or sort replaces the current entry and resets the page to 1. Only page changes create history entries. Search waits roughly 300 ms, and category and sort apply immediately.
+- [ ] Reload or share a URL and recover all selections. A search timeout or invalid key shows a retry message with the selections intact. Direct product links still open.
+
+### Done when
+
+- [ ] **Vitest against the dev server.** Request URLs with more than four matches in one category and check each sort across two pages. Simulate an unavailable search service and verify the error response.
+- [ ] **Manual verification.** Check the controls, debounce, shared URL, Back behavior, and retry after restoring search.
+- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+
+## 28: Sync paid stock to Algolia
+
+**Owner:** Catalog   **User stories:** C3, O2   **Blocked by:** 20, 27
+
+### What to build
+
+Use the product and size IDs passed by Orders after commit to read current Postgres stock and update the affected Algolia records.
+
+### Acceptance criteria
+
+- [ ] After payment, the indexed size stock matches Postgres. A replayed payment event does not deduct stock again.
+- [ ] When Algolia rejects the update, log the order ID, affected product IDs, and error type without secrets or customer data. The paid order remains usable. Rebuilding the index restores the correct stock.
+
+### Done when
+
+- [ ] **Vitest against the dev server.** Send a signed test payment through the webhook and compare affected test records with Postgres. Force the stock update to fail, check the successful webhook response, and verify reconciliation after rerunning the script.
+- [ ] **Manual verification.** Compare the paid test order’s affected sizes in Postgres and Algolia, including after a failed sync and rebuild.
+- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.

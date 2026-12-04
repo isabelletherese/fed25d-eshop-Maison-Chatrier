@@ -228,3 +228,124 @@ Implementera wishlist
 Implementera fler collections?
 Sign in i footer ska inte synas när man är inloggad?
 Skapa komponent på HomePage & ShoppingBag med complimentary delivery, thoughtful returns och personal assistance
+
+
+## Stage 2
+
+Stage 2 adds paginated Algolia search, Stripe Embedded Checkout with test cards, and Resend order confirmations. The sections above record the Stage 1 scope. This addendum defines the behavior for Stage 2 where the two stages differ.
+
+### Users and pages
+
+| Who               | What they can do                                                                                                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visitor | Browse, search, filter and sort the collection, manage a bag, place a test order as a guest, view its status in the checkout browser, and register or sign in. |
+| Signed-in shopper | Shop with prefilled checkout details, view their own orders, resend confirmations for paid orders, and manage their profile and saved addresses. |
+
+| URL                         | What it shows                                                                                                | Who can see it               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| `/collection` | Paginated collection with name search, category filtering, and price and name sorting. The URL preserves the current view. | Everyone |
+| `/checkout` | Order review, Swedish delivery address form, and Stripe Embedded Checkout in test mode. | Everyone |
+| `/orders/[id]` | Private confirmation with the saved order details and current payment status. | Signed-in owner or guest with the order cookie |
+| `/orders` | My orders, with purchases, statuses, and **Send again** on eligible orders. | Signed-in shoppers |
+
+### User story additions
+
+These criteria describe Stage 2 changes to search, availability, checkout, and confirmation. A2 also applies when a guest chooses to sign in from checkout. Order history shows saved payment status separately from the simulated fulfillment progression for completed purchases.
+
+**Catalog (Products)**
+
+**C2. Browse the collection**
+As a shopper, I want to search, filter, sort, and page through the collection, so that I can find garments without submitting a form.
+
+- [ ] Open the collection with no selections and see four garments on the first page in curated order. Use **Previous** and **Next** and see **Page X of Y**.
+- [ ] Select **Outerwear** and type `CoAt`. Product-name search supports word prefixes and typo tolerance. Results update after roughly 300 ms of typing. Category and sort changes apply immediately.
+- [ ] Choose price ascending, price descending, name A–Z, or name Z–A. The selected order applies across page boundaries. Equal prices retain curated order.
+- [ ] Change the query, category, or sort on page 2. The URL updates, replaces the current history entry, and resets the page to 1. A page change adds a history entry. Reload, open a shared URL, or go Back after a page change and see the corresponding query, category, sort, and page.
+- [ ] Search for a name with no matches and see the empty state with the controls still selected. If search is unavailable, see an error with a retry option and the same selections. Product links and checkout remain usable.
+
+**C3. Choose an available size**
+As a shopper, I want to see how a garment looks and fits and which sizes are available, so that I can choose a piece confidently.
+
+- [ ] Open a garment and see photos, a fit description, one color, a price in SEK, and sizes XS–L.
+- [ ] Open the launch garment with a sold-out size and verify that size is marked sold out and cannot be added.
+- [ ] Open a product whose last unit of a size is reserved and see that size disabled as **Temporarily unavailable**. After expiry and reload it is selectable again. After payment reduces stock to zero, it is **Sold out**. The product stays in the collection without a stock label.
+- [ ] Select an available size and add it to the bag.
+
+**Accounts (Customers)**
+
+**A7. Receive an order confirmation email**
+As a shopper with a paid order, I want an email with my purchase details, so that I can keep a record of the order.
+
+- [ ] Complete a test payment as a signed-in shopper. Receive one automatic email at the address saved on the order with the order number, products, sizes, quantities, and paid total in SEK.
+- [ ] Deliver the same payment event twice and observe one automatic email. If email sending fails, the order remains paid and stock sync is still attempted.
+
+**A8. Send a confirmation again**
+As a signed-in shopper, I want to resend a confirmation from My orders, so that I can recover a missing email.
+
+- [ ] Select **Send again** beside **View order** on an own paid order and see confirmation when the email service accepts the send. It goes to the same stored recipient even if the account email has changed.
+- [ ] Submit from two tabs at once. One attempt starts and the other reports that a send is in progress. Try again within a minute of a successful send and see the remaining wait. The action is available only for the signed-in shopper's own paid orders.
+- [ ] If the send fails or its outcome is uncertain, see a message that explains the outcome and allows another attempt. Retrying an uncertain send within the provider's idempotency window resumes the same attempt.
+
+**Orders**
+
+**O2. Pay for an order with a test card**
+As a guest or signed-in shopper, I want to review my bag and enter a Swedish delivery address, so that I can pay in the shop.
+
+- [ ] See current prices and the total in SEK, enter the required delivery details, and open Stripe Embedded Checkout. Guests enter a contact email. Signed-in shoppers see the account email and saved name and phone. Delivery fields are prefilled from the address book when exactly one saved Swedish address exists and remain editable.
+- [ ] Open payment for the last available unit in one browser. In a second browser, the affected product and size cannot be purchased, and the bag stays intact.
+- [ ] Pay with a test card and open the confirmation. The order can show **Pending** while Stripe's payment event is being processed, then shows **Paid**. The successful checkout clears the bag.
+- [ ] Leave the payment flow and return to the bag with its selections intact. When the Stripe session expires, the order shows **Cancelled** and the reserved units become purchasable again.
+- [ ] If payment setup fails, see a readable message and keep the bag. When a timeout leaves the session outcome uncertain, retry payment setup for the same order.
+
+**O3. View a private order confirmation**
+As a shopper who placed an order, I want to see its current payment status, so that I know whether payment succeeded.
+
+- [ ] Open the confirmation and see the saved order number, line items and total in SEK alongside the current payment status. Reloading the page leaves the status unchanged.
+- [ ] Open another shopper's order or a guest order without its order-specific cookie and receive a 404 response. A guest can see the order in the browser that started checkout while the cookie is available.
+
+### API additions and changes
+
+Proposed route names and response codes for the agreed behavior.
+
+| Method | Route                           | Takes                                                                                                                | Who may call it                | Status codes                                                                                                                   |
+| ------ | ------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| POST | `/api/orders` | Bag product-size IDs and quantities, checkout details, and guest contact email where applicable | Everyone | 201 pending order with payment session and confirmation URL, 400 invalid input, 409 insufficient stock, 503 payment service unavailable |
+| GET | `/api/collection` | Query, category, sort, and one-based page | Everyone | 200 matching page and pagination data, 400 invalid input, 503 search unavailable |
+| POST | `/api/stripe/webhook` | Raw Stripe event and Stripe signature | Stripe | 200 handled, 400 invalid signature, 500 order transaction failed |
+| POST | `/api/orders/[id]/resend` | Order ID | Signed-in owner of a paid order | 200 accepted by email service, 401 sign-in required, 404 order unavailable, 409 not eligible or send in progress, 429 wait before resending, 503 send failed or unconfirmed |
+
+### Touchpoints
+
+| What                              | Who builds it | Who uses it | Agreement                                                                                                                                                                    |
+| --------------------------------- | ------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Checkout and payment | Orders | Catalog, Accounts | Read database prices and save the pending order, receipt snapshot, contact email, and reservation before creating a Stripe session. Use an order-specific idempotency key to recover an uncertain session creation. Show payment status from the database using account ownership or the guest cookie. |
+| Reservation, stock, and payment commit | Catalog and Orders | Checkout, product page, webhook | Catalog is the Products role. Purchasable quantity is stock less active reservations. Orders and Catalog use the same transaction for the final stock check and reservation, and for the paid transition, stock deduction and reservation completion. Expiry cancels a pending order and releases its reservation. |
+| Automatic order email | Accounts | Orders | After the paid transition commits, pass order ID. Accounts reads the stored recipient and purchase snapshot. It reports accepted, failed, or uncertain. Only the webhook execution that committed the transition calls Accounts. |
+| Post-payment Algolia sync | Catalog | Orders | After the same commit, pass affected product and size IDs. Catalog reads current stock from Postgres and updates Algolia. A Resend failure leaves the Algolia attempt in place. Log provider failures and return 200. Catalog reruns the indexing script to reconcile any failed sync. |
+| Search and initial indexing | Catalog | Collection | Build one Algolia record per product UUID from Postgres with storefront fields, sort attributes, and stock per size. Configure the primary index and sort replicas by script. Rebuilding removes obsolete records. |
+| Order history and email eligibility | Orders and Accounts | Accounts | Orders supplies persisted payment status and order ownership. Accounts provides **Send again** for the shopper's own paid orders. An atomic per-order claim prevents concurrent sends. Use the saved success time for the minute limit and reuse the exact key and payload for uncertain attempts within Resend's 24-hour window. |
+| Checkout prefill and order snapshot | Accounts | Orders | Supply the signed-in shopper's saved name, phone, and eligible Swedish address. Checkout stores the submitted delivery details on the order. Address book edits leave existing order snapshots intact. |
+
+All provider calls use server-side adapters in `lib/integrations/`: `search.ts`, `payment.ts`, and `email.ts`. Call Resend through `fetch`. Set a timeout on each provider call, validate external inputs with Zod, and verify Stripe's webhook signature against the raw request body. Return 400 on signature failure and 500 on a failed order transaction so Stripe can retry. Duplicate deliveries that find an already-paid order return 200 without another stock deduction or provider call. Keep secrets server-only. Embedded Checkout uses Stripe's publishable test key.
+
+Orders keeps a reservation while the outcome of Stripe session creation is uncertain, and retries with the same order and idempotency key. A confirmed session creation failure cancels the order and releases the reservation in one transaction. Catalog logs stock sync failures with order ID, affected product IDs, and error type, without secrets or customer data. Accounts records send outcomes separately from payment status.
+
+On Vercel, configure each provider's environment variables and a Stripe webhook with its separate `STRIPE_WEBHOOK_SECRET`. Document local and Vercel setup, index rebuilding, and the email demo in `README.md`. List the variable names without values in `.env.example`. Obtain approval before adding libraries.
+
+### Testing
+
+Apply the existing Vitest and browser verification rules to the new behavior.
+
+- Check homepage navigation, product details, and garment cards. For C2 and C3, test search and category together, each sort across a page boundary, four items per page, empty results, shared URLs, and browser history. Verify prefix and typo matching, the search debounce, and immediate filter and sort changes. Rerun indexing against test products to check stable IDs and removal of obsolete records.
+- Use two browser sessions to check the last-unit reservation, expiry, and successful payment. Verify missing fields, bag retention on interruption, confirmation ownership for accounts and guests, profile and address prefill, and a confirmed Stripe setup failure versus timeout and retry. Use test cards to verify the Embedded Checkout flow.
+- Test invalid webhook signatures, repeat and concurrent event deliveries, and a failed order transaction. Verify a successful payment gives one stock deduction, one automatic confirmation attempt, and the matching Algolia update. Verify separately that Resend or Algolia failure leaves the order paid, and that Algolia is still attempted after a Resend failure. Test Algolia search with an invalid key and a timeout, then rerun the indexing script to verify reconciliation.
+- Run the email integration tests through the app and a local Resend test server. Capture recipient, contents, paid total and idempotency key. Cover concurrent resends, the minute wait, another shopper's order, an unpaid order, and timeout followed by an identical retry. On Vercel, demonstrate one real confirmation email after a Stripe test-card payment. Use an account with the Resend account's address if no verified sending domain is available.
+
+### Out of scope
+
+Live payments and fulfillment, shipping fees and delivery options, password reset, an address picker for multiple saved addresses, default addresses, custom address labels, wishlists, and an admin panel.
+
+### Open questions
+
+- Confirm with the teacher whether a guest's checkout email, saved on the order and read server-side by Accounts, meets the recipient-source requirement. Automatic guest email depends on this answer. Guest payment, cookie-protected confirmation, and signed-in email can proceed.
+- Decide how existing Stage 1 demo orders are represented when payment status is introduced. Send again is available only for orders confirmed as paid.

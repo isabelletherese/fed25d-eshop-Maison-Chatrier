@@ -193,3 +193,17 @@ Shoppers can edit a saved address from **Edit ↗** on its card. They can delete
 - Placed the delete button inside the edit-form and style the edit-link the same way as it's styled in Account overview to get a uniform look
 
 - My orders now shows the same account menu as Account overview, with My orders highlighted. The menu sits beside the order history on desktop and above it on mobile.
+
+## Ticket 18
+
+> $implement ticket 18
+
+**The answer**
+
+Orders now have a nullable `payment_status` field that accepts `pending`, `paid`, and `cancelled`. Catalog can select pending orders for stock reservations, and Accounts can select paid orders for confirmation email. Existing demo orders keep a blank payment status and still appear in My orders.
+
+**The changes**
+
+After review, we narrowed ticket 18 to the database handoff. Ticket 24 will add the unique Stripe Checkout Session ID and show the saved payment status on the existing order page and in My orders. The shared dev database already has the payment status field.
+
+Postgres checks verified all three statuses, rejection of invalid values, and the Catalog and Accounts filters. The demo order and history tests, lint, and TypeScript passed. The build passed with a temporary Turbopack worker-thread setting. The full suite reported 32 passing tests and seven failures across sign-up and a collection image assertion.
