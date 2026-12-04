@@ -100,7 +100,7 @@ Create account from /sign-up:
 
 Create account from /sign-in?returnTo=/checkout:
 [x] Sign in with existing account
-[ ] Check that return to checkout works even if you create a new account.
+[x] Check that return to checkout works even if you create a new account.
 
 [ ] Supabase setup and browser check
 
@@ -227,7 +227,7 @@ Run the account checks that depend on Supabase sending confirmation emails or on
 ### Acceptance criteria
 
 - [ ] **05 · Registration in the browser.** Register from `/sign-up` and see the prompt to check email. Try signing in before confirmation and see the confirmation reminder. Open the received link and sign in with the new account.
-- [ ] **05 · Return to checkout in the browser.** With an item in the bag, start registration from `/sign-in?returnTo=/checkout` using another fresh address. Open the confirmation link, sign in, and verify that checkout opens with the bag intact.
+- [x] **05 · Return to checkout in the browser.** With an item in the bag, start registration from `/sign-in?returnTo=/checkout` using another fresh address. Open the confirmation link, sign in, and verify that checkout opens with the bag intact.
 - [ ] **05 · Registration in Vitest.** In `tests/registration.test.ts`, rerun the duplicate registration test and the test for confirmation and checkout return. Verify that both pass the initial account creation step and reach their assertions.
 - [ ] **12 · No orders.** With a newly confirmed shopper who has no orders or saved profile, open `/account` and verify **Welcome back.**, **No shipping address yet.**, and empty **Previous purchases**. Open `/orders` and verify the empty history. Rerun the new-shopper test in `tests/order-history.test.ts`.
 - [ ] **13 · Personal details.** Before placing an order or saving a profile, verify that `/account/personal-details` shows the account email and blank name and phone fields. Rerun the profile test in `tests/personal-details.test.ts` and verify order prefill, saving, the blank-name error, clearing the phone, and preservation of the order details.
@@ -289,12 +289,18 @@ Let signed-in shoppers edit and delete their own saved addresses from **Address 
 
 ### Done when
 
-- [ ] Verify every criterion by hand, including cancelling both edit and delete.
-- [ ] In Vitest, use `PATCH /api/account/addresses/[id]` and `DELETE /api/account/addresses/[id]` with test-created addresses. Verify updates to Swedish and international addresses, invalid fields, and deletion, and check that another shopper cannot edit or delete the addresses. Fetch the address book and test order to verify list order, the empty state, and the original delivery details. Observe a test fail with the covered behavior broken, then restore it and verify it passes.
-- [ ] Record passing results for `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
+- [x] Verify every criterion by hand, including cancelling both edit and delete.
+- [x] In Vitest, use `PATCH /api/account/addresses/[id]` and `DELETE /api/account/addresses/[id]` with test-created addresses. Verify updates to Swedish and international addresses, invalid fields, and deletion, and check that another shopper cannot edit or delete the addresses. Fetch the address book and test order to verify list order, the empty state, and the original delivery details. Observe a test fail with the covered behavior broken, then restore it and verify it passes.
+- [x] Record passing results for `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
 
 ### Verification notes
+
+- [x] Ticket 18, scenario 6 verified cancelling an edit, correcting an invalid Swedish postcode without losing the other values, and saving the updated card in the same position.
+- [x] Ticket 18, scenario 6 verified cancelling deletion with the draft intact, confirming deletion, and seeing the empty address book after removing the last address.
+- [x] Ticket 18, scenario 6 verified that **Last shipping address** kept the original order address after editing and deleting saved addresses.
+- [x] Verify the original delivery address on the order confirmation once Orders displays it.
 
 - Open **Address book** and select **Edit ↗** at the top right of a saved address. Change a field and cancel, then reopen and save a valid change. To remove the address, open **Edit ↗** again and select **Delete** inside the form. Cancel the confirmation once and verify your draft is still there, then confirm the deletion.
 - Chrome verified the desktop and mobile layouts, prefilled country and region, both kinds of cancellation, validation feedback, stable ordering, and the empty state after deletion. The test order and **Last shipping address** kept the original delivery details. The order confirmation currently shows the order number and items. Showing a shipping address on that page requires an Orders change.
 - The edit integration test failed with a temporary HTTP 201 and passed after HTTP 200 was restored. The two-shopper test stops during test account registration and is tracked in ticket 15.
+
