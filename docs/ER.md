@@ -8,6 +8,7 @@ erDiagram
     PRODUCTS ||--|{ PRODUCT_SIZES : offers
     ORDERS ||--|{ ORDER_ITEMS : contains
     PRODUCT_SIZES ||--o{ ORDER_ITEMS : identifies
+    ORDERS ||--o{ ORDER_EMAIL_ATTEMPTS : records
 
     AUTH_USERS {
         uuid id PK
@@ -56,6 +57,9 @@ erDiagram
         uuid id PK
         uuid user_id FK
         timestamptz placed_at
+        text payment_status
+        text stripe_checkout_session_id UK
+        timestamptz last_email_sent_at
         text full_name
         text street_address
         text postcode
@@ -77,6 +81,17 @@ erDiagram
         integer unit_price_ore
         integer quantity
     }
+
+    ORDER_EMAIL_ATTEMPTS {
+        uuid id PK
+        uuid order_id FK
+        text kind
+        text idempotency_key UK
+        timestamptz started_at
+        timestamptz claim_expires_at
+        text outcome
+        jsonb message_payload
+    }
 ```
 
 - `AUTH_USERS` shows the referenced fields of Supabase Auth's managed `auth.users` table.
@@ -85,8 +100,15 @@ erDiagram
 - Product ID and size are unique together. Size is XS, S, M, or L, and stock is zero or greater.
 - Prices are stored as integer öre and are zero or greater. Order item quantity is greater than zero.
 - The order ID serves as the order number. Order totals use saved line quantities, unit prices, and any saved discount.
-- Status is calculated from the order's placement time when My orders or My account is loaded.
-- A guest order has no `user_id`. My account selects only orders with the signed-in user's ID.
+- Stage 2 payment status is `pending`, `paid`, or `cancelled`. A Stripe Checkout Session belongs to at most one order. Session ID can be null before Stripe confirms session creation. The order ID identifies the session creation attempt for idempotent retry.
+- The order items on a pending order reserve their own quantities. Purchasable quantity is stock less the quantities on active pending orders. The stock check and reservation are made in one transaction.
+- A confirmed payment transitions a pending order to paid and deducts its reserved quantities in one transaction. Expiry or a definite session creation failure cancels a pending order and releases the reservation without deducting stock. An uncertain setup result keeps the reservation active.
+- Payment status is persisted. The simulated fulfillment status for completed purchases is calculated from the placement time when My orders or My account is loaded. Treatment of existing Stage 1 demo orders is open.
+- A guest order has no `user_id` and uses the order-specific cookie checked against `guest_token_hash`. My account and My orders select only orders with the signed-in user's ID.
+- The order stores the contact email and purchase snapshot at checkout. For signed-in shoppers the email comes from their account. For guests it comes from checkout, and using it for automatic email awaits teacher clarification.
+- An email attempt belongs to a paid order. Its kind is automatic or resend, and its outcome tracks an in-progress claim, accepted send, confirmed failure, or uncertain result.
+- At most one email attempt holds an active claim per order. An uncertain attempt can be reclaimed with its existing key and immutable message payload within Resend's idempotency window.
+- `last_email_sent_at` is null until Resend confirms acceptance. A new customer-triggered resend requires at least one minute since the last successful send. Each new attempt has a unique key.
 - Each shopper has at most one profile. A saved profile requires a nonblank full name and allows a null phone number.
 - My account and Personal details use the saved profile when it exists and the latest own order's name and phone otherwise. A null phone in a saved profile stays empty.
 - My account shows the latest own order's shipping address. Orders store the recipient details at checkout. Profile changes leave these order snapshots intact.
@@ -94,6 +116,6 @@ erDiagram
 - Each saved shipping address belongs to one user. Only that user can view, update, or delete it.
 - A saved address requires a country or territory code and nonblank recipient name, street address, and city. Region and phone can be null. Swedish addresses require a five-digit postcode. Other addresses can store their local postcode format or a null postcode.
 - Saved addresses sort by creation time newest first. Editing an address preserves its creation time. Existing order delivery snapshots are independent of saved addresses.
-- Removing a user cascades to their profile, saved shipping addresses, and orders. Removing an order cascades to its items.
+- Removing a user cascades to their profile, saved shipping addresses, and orders. Removing an order cascades to its items and email attempts.
 - Removing a product cascades to its sizes. A size referenced by an order item cannot be deleted.
 - App tables have row-level security enabled with no browser policies. The shopping bag is stored in the browser.

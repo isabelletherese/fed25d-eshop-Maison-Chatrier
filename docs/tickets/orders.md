@@ -119,3 +119,127 @@ Show the same informational strip on the homepage and shopping bag so shoppers c
 - The newsletter controls are visual only, as approved. The strip uses the storefront's existing typography and colors.
 - Both integration tests failed when Thoughtful Returns was temporarily changed to Returns and passed after the original heading was restored.
 - Build and lint passed. The full suite reported 22 passed and one failed. The existing registration test expected HTTP 401 before email confirmation and received HTTP 200.
+
+
+## 18: Read private payment status
+
+**Owner:** Orders   **User stories:** O3, O4   **Blocked by:** nothing
+
+### What to build
+
+Give Orders, Catalog, and Accounts a shared order contract with persisted payment status, a unique Stripe session association, a saved recipient address, and purchase snapshots. Use the existing order ownership checks for both the payment return view and the separate order details view.
+
+### Acceptance criteria
+
+- [ ] Return from checkout to a private view showing Pending, Paid, or Cancelled. Refreshing the view leaves the saved status unchanged.
+- [ ] Open order details from the confirmation or order history and see the saved lines and total. Both views require account ownership or the correct order-specific guest cookie. An unauthorized visit returns 404.
+- [ ] Existing Stage 1 demo orders keep their history and demo labels. Only orders explicitly marked paid qualify for confirmation email and Send again.
+
+### Done when
+
+- [ ] **Vitest against the dev server.** Fetch the views for test orders in each state as the owner, a different customer, and a guest with and without the cookie. Verify saved order details and unchanged payment status after reload.
+- [ ] **Manual verification.** Open seeded account and guest orders in separate browser sessions. Verify access, each status, order details, and the original demo order display.
+- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+
+## 24: Start Embedded Checkout with reserved stock
+
+**Owner:** Orders   **User stories:** O2, O3, A7   **Blocked by:** 19
+
+### What to build
+
+Start Stripe Embedded Checkout using test keys and database prices. Save the pending order, receipt snapshot, contact email, and reserved quantities before creating the Stripe session. Use the server payment adapter, timeouts, Zod, and only the publishable test key in the browser.
+
+### Acceptance criteria
+
+- [ ] Both guests and signed-in customers can open Embedded Checkout. The pending order and its receipt match Postgres prices and the order has a linked Stripe session.
+- [ ] A guest order stores the checkout contact address. An account order stores the session account address, including when a different address is supplied in the request.
+- [ ] Two shoppers try to reserve the last unit. One gets a payment session and the other sees the affected product and size and retains the bag.
+
+### Done when
+
+- [ ] **Vitest against the dev server.** Call the order handler with a controlled Stripe test adapter. Check database prices, both recipient paths with distinct test addresses and an overriding request value, and concurrent reservation of the last unit.
+- [ ] **Manual verification.** Start checkout as both customer types, check the test payment form and private pending view, and compete for the last unit from a second browser.
+- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+
+## 25: Prefill checkout for signed-in shoppers
+
+**Owner:** Orders   **User stories:** O2, A4, A6   **Blocked by:** nothing
+
+### What to build
+
+Show the account email and saved name and phone in checkout. Prefill the delivery address when exactly one saved Swedish address exists. Keep the delivery fields editable.
+
+### Acceptance criteria
+
+- [ ] With one saved Swedish address, checkout shows the available profile and address fields. With multiple Swedish addresses, it leaves address fields for the shopper to fill in.
+- [ ] Guests can enter all applicable details. Editing prefilled delivery details keeps the original address book record and saves the submitted details on the order.
+
+### Done when
+
+- [ ] **Vitest against the dev server.** Fetch checkout with isolated profile and address fixtures for one and multiple Swedish addresses and as a guest. Check rendered values. Verify that submitted edits appear on an order and leave the saved address intact.
+- [ ] **Manual verification.** Compare signed-in and guest checkout with the checkout mockup and use the form to edit a prefilled address.
+- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+
+## 26: Recover interrupted or expired payment sessions
+
+**Owner:** Orders   **User stories:** O2, O3   **Blocked by:** 24
+
+### What to build
+
+Preserve the bag when the customer leaves payment. Handle Stripe session expiry and recover session creation errors without releasing a reservation belonging to an active session.
+
+### Acceptance criteria
+
+- [ ] Leaving payment keeps the bag. A signed checkout.session.expired event cancels a still-pending order and releases the reservation without changing stored stock.
+- [ ] A confirmed Stripe setup failure shows an error and releases the reservation. After an uncertain timeout, retry with the same order and Stripe idempotency key and keep its existing reservation.
+
+### Done when
+
+- [ ] **Vitest against the dev server.** Use the order and webhook handlers with test sessions. Simulate a definitive setup failure, a timeout after session creation, and expiry. Check status and stock availability and verify that a late expiry cannot cancel a paid order.
+- [ ] **Manual verification.** Leave Embedded Checkout and confirm the bag remains. Use a test session expiry and verify the cancelled confirmation and restored availability.
+- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+
+## 27: Commit confirmed Stripe payments once
+
+**Owner:** Orders   **User stories:** O2, O3, A7, C3   **Blocked by:** 24
+
+### What to build
+
+Verify the raw Stripe webhook signature. For a confirmed payment, use Catalog’s stock operations inside the same Postgres transaction as the paid transition. After commit pass order ID to Accounts and affected product and size IDs to Catalog, with the order ID as log context. Attempt the Algolia handoff even if email fails.
+
+### Acceptance criteria
+
+- [ ] Pay a pending order and see Paid, one stock deduction, and the completed checkout clear its bag. A confirmation-page visit never writes payment status.
+- [ ] Repeated or concurrent signed payment events produce one paid transition, one stock deduction and one of each post-commit handoff.
+- [ ] An invalid signature returns 400. A failed payment transaction returns 500 and leaves the pending order and stock consistent for retry. A provider failure after commit is logged and the webhook returns 200.
+
+### Done when
+
+- [ ] **Vitest against the dev server.** Send signed events to the normal handler with test adapters. Check invalid signatures, transaction rollback, concurrent duplicate deliveries, the exact post-commit IDs, and that email failure still reaches the stock adapter.
+- [ ] **Manual verification.** Pay with a Stripe test card and verify the status-only return, the bag, and the saved stock change. Resend the event and compare the results.
+- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+
+## 29: Verify the complete purchase on Vercel
+
+**Owner:** Orders   **User stories:** C2, C3, O2, O3, A7, A8   **Blocked by:** 21, 22, 23, 25, 26, 28
+
+### What to build
+
+Connect the agreed email handoff to Stripe and verify the complete flow with Catalog and Accounts. Document service setup, indexing and recovery, test email, and Vercel configuration. Keep the admin panel out of Stage 2.
+
+### Acceptance criteria
+
+- [ ] One test-card purchase gives Paid, one stock deduction, matching Algolia stock, and one automatic email. A guest receives an automatic email using the saved checkout address and has no Send again action.
+- [ ] Repeated or concurrent signed events give no duplicate deductions or emails. A Resend outage leaves the order paid and Algolia still updates. During an Algolia outage checkout remains usable.
+- [ ] README documents all three integrations and the demo. The environment example lists names without values. The deployed webhook has its own STRIPE_WEBHOOK_SECRET, separate from local setup.
+
+### Done when
+
+- [ ] **Vitest against the dev server.** Run the normal checkout and webhook flow against the dev server with isolated fixtures and a local email test server. Check both guest and account recipient paths with distinct saved addresses, duplicate events, an invalid signature, and each provider outage. Verify one stock deduction and one email for each successful order.
+- [ ] **Manual verification.** Together on Vercel, make a purchase with a test card and compare the confirmation, Postgres, Algolia, and the received email. Without a verified sending domain, use a test shopper with the Resend account email. Verify Send again and the one-minute wait.
+- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
