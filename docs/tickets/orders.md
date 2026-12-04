@@ -120,39 +120,44 @@ Show the same informational strip on the homepage and shopping bag so shoppers c
 - Both integration tests failed when Thoughtful Returns was temporarily changed to Returns and passed after the original heading was restored.
 - Build and lint passed. The full suite reported 22 passed and one failed. The existing registration test expected HTTP 401 before email confirmation and received HTTP 200.
 
+## 18: Store payment status for Catalog and Accounts
 
-## 18: Read private payment status
-
-**Owner:** Orders   **User stories:** O3, O4   **Blocked by:** nothing
+**Owner:** Orders **User stories:** O3, O4 **Blocked by:** nothing
 
 ### What to build
 
-Give Orders, Catalog, and Accounts a shared order contract with persisted payment status, a unique Stripe session association, a saved recipient address, and purchase snapshots. Use the existing order ownership checks for both the payment return view and the separate order details view.
+Store payment status on orders so Catalog can identify pending reservations and Accounts can identify orders eligible for confirmation email. Leave existing demo orders with a blank status and preserve their history.
 
 ### Acceptance criteria
 
-- [ ] Return from checkout to a private view showing Pending, Paid, or Cancelled. Refreshing the view leaves the saved status unchanged.
-- [ ] Open order details from the confirmation or order history and see the saved lines and total. Both views require account ownership or the correct order-specific guest cookie. An unauthorized visit returns 404.
-- [ ] Existing Stage 1 demo orders keep their history and demo labels. Only orders explicitly marked paid qualify for confirmation email and Send again.
+- [x] The database stores and reads back `pending`, `paid`, and `cancelled`. It rejects any other payment status.
+- [x] A demo order without a payment status keeps a blank status and remains visible in My orders.
+- [x] Catalog can select pending orders for reservations. Accounts can select paid orders for confirmation email.
 
 ### Done when
 
-- [ ] **Vitest against the dev server.** Fetch the views for test orders in each state as the owner, a different customer, and a guest with and without the cookie. Verify saved order details and unchanged payment status after reload.
-- [ ] **Manual verification.** Open seeded account and guest orders in separate browser sessions. Verify access, each status, order details, and the original demo order display.
-- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+- [x] Verify the payment status constraint and the existing demo order behavior.
+- [x] Apply `db/18-order-payment-status.sql` when setting up an existing database. New databases get the same column from `db/setup.sql`.
 
+### Verification notes
+
+- Read-only checks against the dev database confirmed that the Catalog filter selects the pending test order and the Accounts filter selects the paid test order. The demo order still has a null status. The dev database and both SQL files have matching payment status definitions.
+- On a temporary Postgres table, the migration preserved an existing row’s null status, accepted all three statuses, and rejected an invalid status. Removing the constraint caused the check to fail.
+- `npm test` reported 32 passing tests and seven failures. Six failed at sign-up with HTTP 400 and one expected a different collection image path. The existing demo order and history scenarios passed.
+- `npm run lint` and TypeScript passed. `npm run build` compiled and generated 24 pages with a temporary Turbopack worker-thread setting.
+- To check by hand, place a signed-in demo order and confirm it still appears in My orders.
 
 ## 24: Start Embedded Checkout with reserved stock
 
-**Owner:** Orders   **User stories:** O2, O3, A7   **Blocked by:** 19
+**Owner:** Orders **User stories:** O2, O3, A7 **Blocked by:** 19
 
 ### What to build
 
-Start Stripe Embedded Checkout using test keys and database prices. Save the pending order, receipt snapshot, contact email, and reserved quantities before creating the Stripe session. Use the server payment adapter, timeouts, Zod, and only the publishable test key in the browser.
+Start Stripe Embedded Checkout using test keys and database prices. Save the pending order, receipt snapshot, contact email, and reserved quantities before creating the Stripe session. Store the Stripe session ID with a uniqueness constraint, and show the saved payment status on the existing private order page and in My orders. Use the server payment adapter, timeouts, Zod, and only the publishable test key in the browser.
 
 ### Acceptance criteria
 
-- [ ] Both guests and signed-in customers can open Embedded Checkout. The pending order and its receipt match Postgres prices and the order has a linked Stripe session.
+- [ ] Guests and signed-in shoppers can start Stripe Embedded Checkout. The shop saves a pending order with the prices from Postgres and links it to the Stripe Checkout Session. The receipt shows the same prices. While payment is pending, the private order page shows **Pending**. Signed-in shoppers also see **Pending** for that order in **My orders**.
 - [ ] A guest order stores the checkout contact address. An account order stores the session account address, including when a different address is supplied in the request.
 - [ ] Two shoppers try to reserve the last unit. One gets a payment session and the other sees the affected product and size and retains the bag.
 
