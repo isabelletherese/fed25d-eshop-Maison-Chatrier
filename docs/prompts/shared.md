@@ -190,6 +190,7 @@ The page was checked on desktop and mobile, and both address book tests passed. 
 Shoppers can edit a saved address from **Edit ↗** on its card. They can delete it from the edit form after confirming. Cancelling the deletion keeps their draft, and changing a saved address leaves past orders intact.
 
 **The changes**
+
 - Placed the delete button inside the edit-form and style the edit-link the same way as it's styled in Account overview to get a uniform look
 
 - My orders now shows the same account menu as Account overview, with My orders highlighted. The menu sits beside the order history on desktop and above it on mobile.
@@ -207,3 +208,29 @@ Orders now have a nullable `payment_status` field that accepts `pending`, `paid`
 After review, we narrowed ticket 18 to the database handoff. Ticket 24 will add the unique Stripe Checkout Session ID and show the saved payment status on the existing order page and in My orders. The shared dev database already has the payment status field.
 
 Postgres checks verified all three statuses, rejection of invalid values, and the Catalog and Accounts filters. The demo order and history tests, lint, and TypeScript passed. The build passed with a temporary Turbopack worker-thread setting. The full suite reported 32 passing tests and seven failures across sign-up and a collection image assertion.
+
+## Ticket 22
+
+**The answer**
+
+Guests and signed-in customers can get a confirmation email after paying for an order. The email goes to the address saved on the order. It shows the order number, products, sizes, quantities, and the total paid in SEK after any discount. Unpaid orders do not send an email.
+
+**The changes**
+
+We added support for sending confirmation emails through Resend and recording the result of each attempt. The order’s last sent time is updated only when Resend accepts the email.
+
+All three tests for this ticket passed. We checked the emails for a guest order and a signed-in customer’s order, and verified what happens when Resend rejects an email. Lint and build passed. Nine tests outside ticket 22 failed in the full test suite. Ticket 29 covers the connection to the payment flow.
+
+## Ticket 23
+
+**The answer**
+
+Signed-in shoppers can click Send again in My orders to resend the confirmation for their own paid orders. The email goes to the address saved on the order.
+
+**Changes**
+
+We added Send again beside View order for orders with payment status paid. Clicking in two tabs sends only one email. The page shows when the email is being sent, when it has been sent, and how long to wait before trying again.
+
+All six tests for ticket 23 passed. We checked the flow in two Chrome tabs on desktop and mobile using test orders. Lint and build passed, with a temporary Turbopack setting for the build. Nine tests outside ticket 23 still failed.
+
+Point 8 adds a check for when the remaining Orders tickets are complete. A payment through Stripe test checkout should set the order status to paid, show Send again, and let the shopper resend the email.

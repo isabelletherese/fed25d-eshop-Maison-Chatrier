@@ -174,7 +174,6 @@ Give signed-in shoppers a private **Personal details** page. Show their current 
 - [ ] In Vitest, verify signed-out access, prefilled and blank fields, saving and clearing the phone through `PATCH /api/account/personal-details`, and the blank-name error. Fetch both account pages to confirm the saved values and check that the original order details are preserved. Observe a test fail with the covered behavior broken, then restore it and verify it passes.
 - [ ] Record passing results for `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
 
-
 ### Verification notes
 
 - Sign in, open **Personal details** from the account menu and from **Edit** on the profile card. Save a name and phone number, reload, and compare with **My account**. Clear the phone and confirm it stays empty. Submit a blank name and check that the form keeps the phone value and shows an error at **Full name**.
@@ -201,13 +200,16 @@ Add a separate email change form to **Personal details**. Show that a requested 
 - [ ] In Vitest, use a test-created shopper to verify that `POST /api/account/email-change` accepts a change request, that the pages still show the current address before confirmation, and that a request for an address already in use is rejected. Observe a test fail with the covered behavior broken, then restore it and verify it passes.
 - [ ] Record passing results for `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
 
-
 ### Supabase setup and browser check
 
 Allow the application's `/api/auth/confirm` URL in Supabase Auth URL Configuration, as in ticket 05. Set the **Change email address** template to use the callback and token hash. The email change request includes `type=email_change` in the callback URL.
 
 ```html
-<p><a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}">Confirm email change</a></p>
+<p>
+  <a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}"
+    >Confirm email change</a
+  >
+</p>
 ```
 
 With **Secure email change** enabled, open the links sent to both addresses. The first link prompts you to check the other inbox. The final confirmation opens sign-in. See [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates) and [Supabase email update](https://supabase.com/docs/reference/javascript/auth-updateuser).
@@ -263,7 +265,6 @@ Give signed-in shoppers a private **Address book** where they can see their save
 - [x] In Vitest, verify signed-out access and the empty state by fetching the page. Use `POST /api/account/addresses` to verify Swedish and international postcode formats, optional region and phone, and field validation. Fetch the page to confirm that the newest test address appears first. Observe a test fail with the covered behavior broken, then restore it and verify it passes.
 - [ ] Record passing results for `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
 
-
 ### Verification notes
 
 - Sign in and open **Address book** from the account menu and from **Edit** on the **Last shipping address** card. Check the empty state with a test account that has no saved addresses. Add two addresses using `123 45` and `12345`, leave the phone blank, and see the newest card first. Submit an invalid postcode and a missing name to check the field errors and retained values.
@@ -285,7 +286,7 @@ Let signed-in shoppers edit and delete their own saved addresses from **Address 
 - [x] Select **Edit ↗** at the top right of a saved address card and see its current values. Select **Cancel** and see the original card. Reopen the form, save a change, and see a confirmation and the updated card in the same position.
 - [x] Submit the form with a missing required field or an invalid Swedish postcode. See an error beside the relevant field and verify that the entered values remain available to correct.
 - [x] Open **Edit**, select **Delete**, and cancel the confirmation to return to the edit form with the address intact. Confirm deletion and see it removed. Delete the last saved address and see the empty state again.
-- [x] After changing or deleting a saved address, verify that **Last shipping address**  still show the original delivery details.
+- [x] After changing or deleting a saved address, verify that **Last shipping address** still show the original delivery details.
 
 ### Done when
 
@@ -304,10 +305,9 @@ Let signed-in shoppers edit and delete their own saved addresses from **Address 
 - Chrome verified the desktop and mobile layouts, prefilled country and region, both kinds of cancellation, validation feedback, stable ordering, and the empty state after deletion. The test order and **Last shipping address** kept the original delivery details. The order confirmation currently shows the order number and items. Showing a shipping address on that page requires an Orders change.
 - The edit integration test failed with a temporary HTTP 201 and passed after HTTP 200 was restored. The two-shopper test stops during test account registration and is tracked in ticket 15.
 
-
 ## 22: Send a confirmation from a paid order
 
-**Owner:** Accounts   **User stories:** A7   **Blocked by:** 18
+**Owner:** Accounts **User stories:** A7 **Blocked by:** 18
 
 ### What to build
 
@@ -334,10 +334,9 @@ Expose an Accounts operation that accepts an order ID after commit. Read the sto
 - [x] `npm test` reported 33 passed and 9 failed. All three A7 tests passed. The failures were in existing account registration and confirmation scenarios and a collection image assertion.
 - [x] `npm run lint` and TypeScript passed. `npm run build` compiled and generated 24 pages with a temporary Turbopack worker-thread setting after the default build failed to bind a local port.
 
-
 ## 23: Resend a paid order confirmation
 
-**Owner:** Accounts   **User stories:** A8   **Blocked by:** 22
+**Owner:** Accounts **User stories:** A8 **Blocked by:** 22
 
 ### What to build
 
@@ -353,14 +352,17 @@ Add Send again beside View order for a signed-in shopper’s own paid orders. An
 
 - [x] **Vitest against the dev server.** Use the resend handler and local test server with paid and unpaid test orders. Cover ownership, guest access, a held concurrent call, cooldown, accepted-but-timed-out delivery, same-key retry, and a fresh key for a new allowed attempt.
 - [x] **Manual verification.** Open My orders in two tabs, check button eligibility and feedback, and compare the results with captured sends.
-- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+- [x] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
 
 ### Verification notes
 
-- The six A8 integration tests passed against the dev server and local Resend stub. With the cooldown temporarily disabled in the test copy, the automatic-send cooldown test failed with HTTP 200 instead of 429. It passed with the cooldown restored.
-- Chrome verified My orders in two tabs at 1440 px and 390 px. The paid test order showed **Send again** beside **View order** and the pending order showed **View order**. Concurrent clicks produced one captured email, an in-progress message in the second tab, and acceptance in the first. Another click showed the remaining wait. The order cards use the account mockup as their reference. **Send again** and its feedback are added for A8.
-- To repeat the browser check, point the dev server at a local Resend stub that holds the first response briefly before returning HTTP 200 with a JSON email ID. Sign in with the test shopper, open My orders with a paid and a pending test order in two tabs, and click **Send again** on the paid order in both tabs while the first request is held. Inspect the stub for one message to the saved order address. Try again after acceptance to see the wait.
-- To run the A8 tests, start the dev server with `RESEND_EMAIL_URL=http://127.0.0.1:43123/emails RESEND_API_KEY=test-resend-key RESEND_FROM_EMAIL=receipts@example.com npm run dev`. Then run `npm test -- tests/order-resend.test.ts` in another terminal. Use `TEST_BASE_URL` if the server runs on a different port.
-- `npm test` reported 39 passed and 9 failed. All A7 and A8 tests passed. The nine failures match the account and collection failures recorded in ticket 22.
-- `npm run lint` passed. `npm run build` compiled, passed TypeScript, and generated 24 pages with a temporary Turbopack worker-thread setting.
-- Completion remains open while the full suite has failures. The tests seed automatic-send outcomes. The real Stripe webhook and email delivery are covered by tickets 27 and 29.
+[x] The six A8 integration tests passed against the dev server and local Resend stub. With the cooldown temporarily disabled in the test copy, the automatic-send cooldown test failed with HTTP 200 instead of 429. It passed with the cooldown restored.
+[x] Chrome verified My orders in two tabs at 1440 px and 390 px. The paid test order showed **Send again** beside **View order** and the pending order showed **View order**. Concurrent clicks produced one captured email, an in-progress message in the second tab, and acceptance in the first. Another click showed the remaining wait. The order cards use the account mockup as their reference. **Send again** and its feedback are added for A8.
+[x] To repeat the browser check, point the dev server at a local Resend stub that holds the first response briefly before returning HTTP 200 with a JSON email ID. Sign in with the test shopper, open My orders with a paid and a pending test order in two tabs, and click **Send again** on the paid order in both tabs while the first request is held. Inspect the stub for one message to the saved order address. Try again after acceptance to see the wait.
+[x] To run the A8 tests, start the dev server with `RESEND_EMAIL_URL=http://127.0.0.1:43123/emails RESEND_API_KEY=test-resend-key RESEND_FROM_EMAIL=receipts@example.com npm run dev`. Then run `npm test -- tests/order-resend.test.ts` in another terminal. Use `TEST_BASE_URL` if the server runs on a different port.
+[x] `npm test` reported 39 passed and 9 failed. All A7 and A8 tests passed. The nine failures match the account and collection failures recorded in ticket 22.
+[x] `npm run lint` passed. `npm run build` compiled, passed TypeScript, and generated 24 pages with a temporary Turbopack worker-thread setting. 
+
+7. Completion remains open while the full suite has failures. The tests seed automatic-send outcomes. The real Stripe webhook and email delivery are covered by tickets 27 and 29.
+
+8. After the remaining Orders tickets are complete, sign in as a test shopper and place an order through Stripe test checkout. After Stripe confirms the payment, verify that the order has payment status `paid` and that **My orders** shows **Send again** beside **View order**. Once the one-minute wait after the automatic email has passed, click **Send again** and check that the confirmation goes to the email address saved on the order.
