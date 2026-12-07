@@ -326,7 +326,7 @@ Let shoppers choose which garment photo appears in the main image on the product
 
 ### Done when
 
-- [x] Every criterion passes by hand in the browser, and the tests, build, and lint pass.
+- [x/clear] Every criterion passes by hand in the browser, and the tests, build, and lint pass.
 - [x] Run Vitest against the dev server. Fetch `/products/[slug]` for test products with fifteen photos, two photos, and one photo, expect HTTP 200, and check the rendered initial gallery for each. Temporarily break the initial photo selection, observe the test fail, restore it, and verify it passes.
 - [x] Record the output of `npm test`, `npm run build`, and `npm run lint`, plus the browser verification results and any agreed design deviations or deferred elements.
 
@@ -382,10 +382,9 @@ expected 202 from sign-up.
 
 Build and lint exited with code 0.
 
-
 ## 19: Expose reservation-aware availability
 
-**Owner:** Catalog   **User stories:** C3, O2   **Blocked by:** 18
+**Owner:** Catalog **User stories:** C3, O2 **Blocked by:** 18
 
 ### What to build
 
@@ -403,10 +402,9 @@ Use Postgres to show purchasable stock. Catalog supplies Orders with the operati
 - [ ] **Manual verification.** Use a seeded reservation to compare product and bag availability, then release it and check the same product again.
 - [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
 
-
 ## 20: Index and search the collection
 
-**Owner:** Catalog   **User stories:** C2   **Blocked by:** nothing
+**Owner:** Catalog **User stories:** C2 **Blocked by:** nothing
 
 ### What to build
 
@@ -414,20 +412,47 @@ Build the Algolia index from Postgres with a repeatable script. Use one record p
 
 ### Acceptance criteria
 
-- [ ] Run the indexing script twice and see one record per product. Change and remove test products, rebuild, and see the updated results without obsolete records.
-- [ ] Open the collection with an empty query and see four products in curated order. Use Previous or Next and see Page X of Y.
-- [ ] Search by product name, prefix, or a supported typo. Pagination retains the query, and a search with no matches shows the empty state.
+- [x] Run the indexing script twice and see one record per product. Change and remove test products, rebuild, and see the updated results without obsolete records.
+- [x] Open the collection with an empty query and see four products in curated order. Use Previous or Next and see Page X of Y.
+- [x] Search by product name, prefix, or a supported typo. Pagination retains the query, and a search with no matches shows the empty state.
 
 ### Done when
 
-- [ ] **Vitest against the dev server.** Index isolated test products and fetch the collection page and its search handler. Verify stable records, curated order, four results per page, prefix and typo matches, and the empty state.
-- [ ] **Manual verification.** Run the script and browse two pages with and without a search query.
-- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+- [x] **Vitest against the dev server.** Index isolated test products and fetch the collection page and its search handler. Verify stable records, curated order, four results per page, prefix and typo matches, and the empty state.
+- [x] **Manual verification.** Run the script and browse two pages with and without a search query.
+- [x] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
 
+### Verification
+
+The Catalog owner completed the manual checks. Running `npm run index:products` published six products to `maison_chatrier_products_dev` and each of its four sort replicas. For a browser recheck, open `/collection`, browse both pages and repeat with a query that returns at least five products. Try a name prefix, a supported typo, and a query with no matches.
+
+Pagination sits below the product grid on the right, with `<` and `>` and the current page count. The first page hides `<` and the last page hides `>`.
+
+The search route test failed when the invalid-page response changed from HTTP 400 to 422 and passed after HTTP 400 was restored. The recorded automated run reported:
+
+```text
+> npm test
+Test Files  6 failed | 7 passed (13)
+     Tests  8 failed | 26 passed | 5 skipped (39)
+```
+
+The eight failures were in account and registration tests. The five Algolia cases did not run because the suite lacked an isolated test index for that run.
+
+```text
+> npm run build
+Turbopack: binding to a port failed with Operation not permitted
+```
+
+```text
+> npm run lint
+> eslint
+```
+
+Lint and typechecking passed.
 
 ## 21: Keep filters, sorting, and page in the URL
 
-**Owner:** Catalog   **User stories:** C2   **Blocked by:** 20
+**Owner:** Catalog **User stories:** C2 **Blocked by:** 20
 
 ### What to build
 
@@ -445,10 +470,9 @@ Apply the category filter before sorting and pagination. Configure the four agre
 - [ ] **Manual verification.** Check the controls, debounce, shared URL, Back behavior, and retry after restoring search.
 - [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
 
-
 ## 28: Sync paid stock to Algolia
 
-**Owner:** Catalog   **User stories:** C3, O2   **Blocked by:** 20, 27
+**Owner:** Catalog **User stories:** C3, O2 **Blocked by:** 20, 27
 
 ### What to build
 

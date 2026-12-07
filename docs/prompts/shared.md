@@ -209,6 +209,37 @@ After review, we narrowed ticket 18 to the database handoff. Ticket 24 will add 
 
 Postgres checks verified all three statuses, rejection of invalid values, and the Catalog and Accounts filters. The demo order and history tests, lint, and TypeScript passed. The build passed with a temporary Turbopack worker-thread setting. The full suite reported 32 passing tests and seven failures across sign-up and a collection image assertion.
 
+## Ticket 20
+
+> $implement ticket 20
+>
+> Jag har en tom Algolia-applikation med Application ID, Search API Key
+> och Write API Key. Jag godkänner att du lägger till algoliasearch och zod.
+>
+> Använd maison_chatrier_products_dev för utveckling och föreslå isolerade
+> testindex med prefixet maison_chatrier_products_test_.
+>
+> Bekräfta variabelnamnen och vilka skrivbehörigheter indexeringsskriptet
+> behöver i planen. Jag fyller själv i värdena i .env. Läs inte .env.
+> Lägg bara till variabelnamnen i .env.example.
+>
+> Låt skriptet bygga indexet och sorteringsreplikerna från Postgres.
+> Visa planen enligt AGENTS.md innan du börjar skriva kod.
+
+**The answer**
+
+The agent presented the plan and confirmed the environment variable names and Algolia permissions before implementation. After approval, it added a script that builds the collection index and four sort replicas from Postgres. The collection now searches by name through Algolia and shows four products per page. Running the script verified six products in the development index and in each replica.
+
+**The changes**
+
+After feedback, the agent moved pagination below the cards on the right and changed the buttons to `<` and `>`. The first page hides `<` and the last page hides `>`. Visible buttons use a pointer cursor and have screen reader labels.
+
+Chrome verification covered search input, URL updates, and the unavailable state. The search route test failed with a deliberate status change and passed after the expected status was restored. Lint and typechecking passed. The full suite reported 26 passing tests, eight account and registration failures, and five collection tests skipped because an isolated index was unavailable for that run. Turbopack could not bind a local worker port during the build. Visual verification with live search results on desktop and mobile is still pending.
+
+The collection now renders the search form and results in the initial HTML. The **Sök** button submits a regular GET request to `/collection` with the query in `q`. Category and sort selections go with the request, and pagination links work without JavaScript. With JavaScript enabled, `CollectionBrowse` still updates results as the shopper types through `/api/collection`. Algolia credentials stay on the server.
+
+The agent verified both flows in Chrome. Typing `coat` with JavaScript enabled updated the URL and showed matching garments immediately. With JavaScript disabled, the form was visible on reload and **Sök** submitted `q=coat` and displayed the server-rendered results. Lint and typechecking passed for this change. The production build still hit the Turbopack local-port restriction.
+
 ## Ticket 22
 
 **The answer**

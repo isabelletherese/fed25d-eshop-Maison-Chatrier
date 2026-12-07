@@ -1,121 +1,103 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import GarmentCard from "./GarmentCard";
+import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent, type ReactNode } from "react";
+import type { CollectionPage } from "@/lib/collection-search";
+import CollectionResults from "./CollectionResults";
 
-export type CollectionProduct = {
-  slug: string;
-  name: string;
-  category: string;
-  color: string;
-  photo_paths: string[];
-  price_ore: number;
-};
-
-const nameOrder = new Intl.Collator("en", { sensitivity: "base" });
-const controlClass = "h-10 w-full min-w-0 border border-stone-300 bg-transparent px-3";
+const filterNames = ["q", "category", "sort"] as const;
 
 export default function CollectionBrowse({
-  products,
+  initialQuery,
+  form,
+  children,
 }: {
-  products: CollectionProduct[];
+  initialQuery: string;
+  form: ReactNode;
+  children: ReactNode;
 }) {
-  const searchParams = useSearchParams();
-  const [filters, setFilters] = useState(() => readFilters(searchParams));
-  const lastWrittenSearch = useRef<string>(null);
+  const container = useRef<HTMLDivElement>(null);
+  const [query, setQuery] = useState(initialQuery);
+  const [response, setResponse] = useState<{ query: string; results: CollectionPage | null }>();
 
   useEffect(() => {
-    const observedSearch = searchParams.toString();
-    const browserSearch = new URLSearchParams(window.location.search).toString();
-    if (observedSearch !== browserSearch || observedSearch === lastWrittenSearch.current) return;
-
-    lastWrittenSearch.current = null;
-    // Browser navigation can change the URL independently of the controls.
-    setFilters(readFilters(searchParams));
-  }, [searchParams]);
-  const search = filters.q.trim().toLowerCase();
-  const matches = products.filter((product) =>
-    (!filters.category || product.category === filters.category) &&
-    product.name.toLowerCase().includes(search)
-  );
-
-  if (filters.sort === "price-asc") {
-    matches.sort((first, second) => first.price_ore - second.price_ore);
-  }
-  if (filters.sort === "price-desc") {
-    matches.sort((first, second) => second.price_ore - first.price_ore);
-  }
-  if (filters.sort === "name-asc") {
-    matches.sort((first, second) => nameOrder.compare(first.name, second.name));
-  }
-  if (filters.sort === "name-desc") {
-    matches.sort((first, second) => nameOrder.compare(second.name, first.name));
-  }
-
-  function updateFilter(name: keyof typeof filters, value: string) {
-    setFilters((current) => ({ ...current, [name]: value }));
-    const url = new URL(window.location.href);
-    if (value) {
-      url.searchParams.set(name, value);
-    } else {
-      url.searchParams.delete(name);
+    function restoreFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const form = container.current?.querySelector("form");
+      for (const name of filterNames) {
+        const field = form?.elements.namedItem(name);
+        if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) {
+          field.value = params.get(name) ?? "";
+        }
+      }
+      setQuery(collectionQuery(params));
     }
-    lastWrittenSearch.current = url.searchParams.toString();
+
+    window.addEventListener("popstate", restoreFromUrl);
+    return () => window.removeEventListener("popstate", restoreFromUrl);
+  }, []);
+
+  useEffect(() => {
+    if (query === initialQuery) return;
+
+    const controller = new AbortController();
+    fetch(`/api/collection?${query}`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Collection search failed.");
+        const results: CollectionPage = await response.json();
+        if (!controller.signal.aborted) setResponse({ query, results });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResponse({ query, results: null });
+      });
+    return () => controller.abort();
+  }, [query, initialQuery]);
+
+  function updateSearch(event: ChangeEvent<HTMLDivElement>) {
+    const field = event.target;
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement) || !field.form) return;
+
+    const values = new FormData(field.form);
+    const url = new URL(window.location.href);
+    for (const name of filterNames) {
+      const value = values.get(name);
+      if (typeof value === "string" && value) url.searchParams.set(name, value);
+      else url.searchParams.delete(name);
+    }
+    url.searchParams.delete("page");
     window.history.replaceState(null, "", url);
+    setQuery(collectionQuery(url.searchParams));
+  }
+
+  function changePage(event: MouseEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+      event.shiftKey || event.altKey || !(event.target instanceof Element)) return;
+
+    const link = event.target.closest<HTMLAnchorElement>("a[data-collection-page]");
+    if (!link) return;
+
+    event.preventDefault();
+    const url = new URL(window.location.href);
+    const page = new URL(link.href).searchParams.get("page") ?? "1";
+    url.searchParams.set("page", page);
+    window.history.pushState(null, "", url);
+    setQuery(collectionQuery(url.searchParams));
   }
 
   return (
-    <>
-      <div className="grid gap-3 border-y border-stone-300 py-4 text-sm sm:grid-cols-3 sm:items-end">
-        <label className="grid gap-1">
-          Category
-          <select name="category" value={filters.category} onChange={(event) => updateFilter("category", event.target.value)} className={controlClass}>
-            <option value="">All pieces</option>
-            <option value="outerwear">Outerwear</option>
-            <option value="tops">Tops</option>
-            <option value="trousers">Trousers</option>
-          </select>
-        </label>
-        <label className="grid gap-1">
-          Search by name
-          <input name="q" type="search" value={filters.q} onChange={(event) => updateFilter("q", event.target.value)} className={controlClass} />
-        </label>
-        <label className="grid gap-1">
-          Sort by
-          <select name="sort" value={filters.sort} onChange={(event) => updateFilter("sort", event.target.value)} className={controlClass}>
-            <option value="">Featured</option>
-            <option value="price-asc">Price low to high</option>
-            <option value="price-desc">Price high to low</option>
-            <option value="name-asc">Name A–Z</option>
-            <option value="name-desc">Name Z–A</option>
-          </select>
-        </label>
-      </div>
-      {matches.length === 0 ? (
-        <p className="py-12 text-center">No garments match your search.</p>
-      ) : (
-        <ul aria-label="Garments" className="grid grid-cols-2 gap-x-4 gap-y-8 pt-6 lg:grid-cols-4">
-          {matches.map((product) => (
-            <GarmentCard
-              key={product.slug}
-              href={`/products/${product.slug}`}
-              imageSrc={product.photo_paths[0]}
-              name={product.name}
-              color={product.color}
-              priceOre={product.price_ore}
-            />
-          ))}
-        </ul>
+    <div ref={container} onChange={updateSearch} onClick={changePage}>
+      {form}
+      {query === initialQuery ? children : (
+        <CollectionResults results={response?.query === query ? response.results : undefined} query={query} />
       )}
-    </>
+    </div>
   );
 }
 
-function readFilters(params: Pick<URLSearchParams, "get">) {
-  return {
-    category: params.get("category") ?? "",
+function collectionQuery(params: URLSearchParams) {
+  return new URLSearchParams({
     q: params.get("q") ?? "",
+    category: params.get("category") ?? "",
     sort: params.get("sort") ?? "",
-  };
+    page: params.get("page") ?? "1",
+  }).toString();
 }
