@@ -345,12 +345,21 @@ Add Send again beside View order for a signed-in shopper’s own paid orders. An
 
 ### Acceptance criteria
 
-- [ ] An owner can resend a paid order and sees confirmation after acceptance. A guest, another shopper, or the owner of an unpaid order cannot trigger an email.
-- [ ] Two concurrent requests produce one provider call and an in-progress response. Within one minute of a successful send, the customer sees the remaining wait.
-- [ ] A timeout shows that the send could not be confirmed. Retry within the provider’s 24-hour window with the same key and payload, including an uncertain automatic send. A fresh allowed attempt gets a unique key after a confirmed failure, the end of the reuse window, or expiry of the cooldown following success, as applicable.
+- [x] An owner can resend a paid order and sees confirmation after acceptance. A guest, another shopper, or the owner of an unpaid order cannot trigger an email.
+- [x] Two concurrent requests produce one provider call and an in-progress response. Within one minute of a successful send, the customer sees the remaining wait.
+- [x] A timeout shows that the send could not be confirmed. Retry within the provider’s 24-hour window with the same key and payload, including an uncertain automatic send. A fresh allowed attempt gets a unique key after a confirmed failure, the end of the reuse window, or expiry of the cooldown following success, as applicable.
 
 ### Done when
 
-- [ ] **Vitest against the dev server.** Use the resend handler and local test server with paid and unpaid test orders. Cover ownership, guest access, a held concurrent call, cooldown, accepted-but-timed-out delivery, same-key retry, and a fresh key for a new allowed attempt.
-- [ ] **Manual verification.** Open My orders in two tabs, check button eligibility and feedback, and compare the results with captured sends.
-- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+- [x] **Vitest against the dev server.** Use the resend handler and local test server with paid and unpaid test orders. Cover ownership, guest access, a held concurrent call, cooldown, accepted-but-timed-out delivery, same-key retry, and a fresh key for a new allowed attempt.
+- [x] **Manual verification.** Open My orders in two tabs, check button eligibility and feedback, and compare the results with captured sends.
+- [x] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+### Verification notes
+
+- The six A8 integration tests passed against the dev server and local Resend stub. With the cooldown temporarily disabled in the test copy, the automatic-send cooldown test failed with HTTP 200 instead of 429. It passed with the cooldown restored.
+- Chrome verified My orders in two tabs at 1440 px and 390 px. The paid test order showed **Send again** beside **View order** and the pending order showed **View order**. Concurrent clicks produced one captured email, an in-progress message in the second tab, and acceptance in the first. Another click showed the remaining wait. The order cards use the account mockup as their reference. **Send again** and its feedback are added for A8.
+- To repeat the browser check, point the dev server at a local Resend stub that holds the first response briefly before returning HTTP 200 with a JSON email ID. Sign in with the test shopper, open My orders with a paid and a pending test order in two tabs, and click **Send again** on the paid order in both tabs while the first request is held. Inspect the stub for one message to the saved order address. Try again after acceptance to see the wait.
+- To run the A8 tests, start the dev server with `RESEND_EMAIL_URL=http://127.0.0.1:43123/emails RESEND_API_KEY=test-resend-key RESEND_FROM_EMAIL=receipts@example.com npm run dev`. Then run `npm test -- tests/order-resend.test.ts` in another terminal. Use `TEST_BASE_URL` if the server runs on a different port.
+- `npm test` reported 39 passed and 9 failed. All A7 and A8 tests passed. The nine failures match the account and collection failures recorded in ticket 22.
+- `npm run lint` passed. `npm run build` compiled, passed TypeScript, and generated 24 pages with a temporary Turbopack worker-thread setting.

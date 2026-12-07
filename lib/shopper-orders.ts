@@ -14,6 +14,7 @@ export function getShopperOrders(shopperId: string, limit: number | null = null)
     placed_at: Date;
     viewed_at: Date;
     discount_ore: number;
+    payment_status: string | null;
     items: OrderItem[];
     full_name: string;
     street_address: string;
@@ -22,7 +23,7 @@ export function getShopperOrders(shopperId: string, limit: number | null = null)
     phone_number: string | null;
   }[]>`
     select orders.full_name, orders.street_address, orders.postcode, orders.city, orders.phone_number,
-      orders.id, orders.placed_at, orders.discount_ore, statement_timestamp() as viewed_at,
+      orders.id, orders.placed_at, orders.discount_ore, orders.payment_status, statement_timestamp() as viewed_at,
       jsonb_agg(jsonb_build_object(
         'productSizeId', order_items.product_size_id,
         'name', order_items.product_name,

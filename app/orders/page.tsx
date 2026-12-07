@@ -31,7 +31,7 @@ async function OrderHistory() {
           {orders.length === 0 ? (
             <p className="border border-stone-300 bg-[#faf9f6] p-6 text-sm">You haven’t placed any orders yet.</p>
           ) : (
-            <OrderCards orders={orders} />
+            <OrderCards orders={orders} allowResend />
           )}
         </section>
       </div>
