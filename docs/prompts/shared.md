@@ -209,6 +209,20 @@ After review, we narrowed ticket 18 to the database handoff. Ticket 24 will add 
 
 Postgres checks verified all three statuses, rejection of invalid values, and the Catalog and Accounts filters. The demo order and history tests, lint, and TypeScript passed. The build passed with a temporary Turbopack worker-thread setting. The full suite reported 32 passing tests and seven failures across sign-up and a collection image assertion.
 
+## Ticket 19
+
+> $implement ticket 19
+
+**The answer**
+
+The product page and bag quote now calculate purchasable stock from Postgres by subtracting quantities on pending orders. A size whose last unit is reserved is disabled and shows **Temporarily unavailable**. A size with no physical stock shows **Sold out**. Cancelling a pending order makes its reserved quantity purchasable again. Collection cards continue to omit stock labels.
+
+**The changes**
+
+After approval, the agent added transaction-scoped stock operations for Orders and updated the bag quote to return purchasable quantity in its existing `stock` field. Ticket 24 will connect the reservation operation to checkout. Ticket 27 will connect stock deduction to the paid transition.
+
+The reservation test first failed when the quote returned one available unit for a fully reserved size. It passed after the calculation was corrected. Chrome checks covered the disabled size on desktop and at 440 px and confirmed that the size could be selected after releasing the reservation. All three targeted tests, lint, typechecking, and the production build passed. The full suite reported 32 passed, 12 failed outside ticket 19, and five skipped because an isolated Algolia index was unavailable for that run.
+
 ## Ticket 20
 
 > $implement ticket 20

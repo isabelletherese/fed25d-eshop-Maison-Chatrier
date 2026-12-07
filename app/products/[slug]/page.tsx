@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { sql } from "@/lib/db";
+import { readProductAvailability } from "@/lib/product-stock";
 import AddToBagForm from "./AddToBagForm";
 import ProductGallery from "./ProductGallery";
 
@@ -42,14 +43,10 @@ async function ProductDetails({ params }: ProductParams) {
   `;
   if (!product) notFound();
 
-  const availability = await sql<{ id: string; size: string; stock: number }[]>`
-    select id, size, stock
-    from product_sizes
-    where product_id = ${product.id}
-  `;
+  const availability = await readProductAvailability(product.id);
   const price = priceInSek.format(product.price_ore / 100);
   const swatch = swatches[product.color];
-  const isAvailable = availability.some((option) => option.stock > 0);
+  const isAvailable = availability.some((option) => option.available > 0);
 
   return (
     <>
@@ -82,7 +79,10 @@ async function ProductDetails({ params }: ProductParams) {
               <div className="grid grid-cols-4 gap-3">
                 {sizes.map((size) => {
                   const option = availability.find((entry) => entry.size === size);
-                  const soldOut = !option || option.stock === 0;
+                  const unavailable = !option || option.available === 0;
+                  const status = unavailable
+                    ? option && option.stock > 0 ? "Temporarily unavailable" : "Sold out"
+                    : null;
 
                   return (
                     <label key={size} className="relative">
@@ -91,12 +91,12 @@ async function ProductDetails({ params }: ProductParams) {
                         type="radio"
                         name="productSizeId"
                         value={option?.id}
-                        disabled={soldOut}
-                        required={!soldOut}
+                        disabled={unavailable}
+                        required={!unavailable}
                       />
                       <span className="flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 border border-stone-300 px-1 text-xs peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-disabled:cursor-not-allowed peer-disabled:text-stone-500">
                         <span>{size}</span>
-                        {soldOut && <span className="text-[0.65rem]">Sold out</span>}
+                        {status && <span className="text-center text-[0.65rem]">{status}</span>}
                       </span>
                     </label>
                   );

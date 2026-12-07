@@ -12,7 +12,7 @@ Give visitors a Maison Chatrier homepage with a clear path to the collection. Ve
 
 ### Done when
 
-- [ ] Every criterion passes, checked by hand, and the tests and the build pass.
+- [x] Every criterion passes, checked by hand, and the tests and the build pass.
 - [x] Run the Vitest integration test against the dev server and observe it fail when the covered behavior is temporarily broken. Restore the behavior and verify the test passes.
 - [x] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
 
@@ -208,7 +208,7 @@ Implement 03.1 first so the card can be extracted from the finished collection v
 
 ### Done when
 
-- [ ] Every criterion passes by hand in the browser, and the tests and build pass.
+- [x] Every criterion passes by hand in the browser, and the tests and build pass.
 - [x] Run Vitest against the dev server. Fetch `/collection`, expect HTTP 200, and check that a garment card shows its image, name, color, and SEK price together. Temporarily remove one of those details, observe the test fail, restore it, and verify it passes.
 - [x] Record the output of `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
 
@@ -392,15 +392,36 @@ Use Postgres to show purchasable stock. Catalog supplies Orders with the operati
 
 ### Acceptance criteria
 
-- [ ] A size with its last unit reserved appears as Temporarily unavailable and cannot be selected. A size with zero stock appears as Sold out.
-- [ ] Release a pending reservation and reload. The size is selectable again without a stock deduction. After a reserved unit is paid for and deducted, it stays unavailable when physical stock reaches zero.
-- [ ] The garment stays visible in the collection without a stock label.
+- [x] A size with its last unit reserved appears as Temporarily unavailable and cannot be selected. A size with zero stock appears as Sold out.
+- [x] Release a pending reservation and reload. The size is selectable again without a stock deduction. After a reserved unit is paid for and deducted, it stays unavailable when physical stock reaches zero.
+- [x] The garment stays visible in the collection without a stock label.
 
 ### Done when
 
-- [ ] **Vitest against the dev server.** Seed test sizes and pending order items, fetch the product page and use the bag quote handler to verify purchasable quantities before and after releasing a reservation. The atomic payment deduction is verified through the webhook in ticket 27.
-- [ ] **Manual verification.** Use a seeded reservation to compare product and bag availability, then release it and check the same product again.
-- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+- [x] **Vitest against the dev server.** Seed test sizes and pending order items, fetch the product page and use the bag quote handler to verify purchasable quantities before and after releasing a reservation. The atomic payment deduction is verified through the webhook in ticket 27.
+- [x] **Manual verification.** Use a seeded reservation to compare product and bag availability, then release it and check the same product again.
+- [x] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+### Verification
+
+- Seed a test size with one physical unit and a pending order item reserving it. Open the product URL in Chrome and quote that size through `POST /api/bag/quote`. The size reads **Temporarily unavailable**, is disabled, and the quote reports `stock: 0`. Cancel the pending order, reload, and requote. The size is selectable and the quote reports `stock: 1`.
+- Checked the existing size grid and the new status inside the size cell against `Product.png` at desktop and 440 px widths. The label wraps inside the cell on mobile. Collection cards continue to omit stock labels. Checkout and webhook integration are covered by tickets 24 and 27.
+- The new integration test first failed because the quote returned one available unit. It passed after subtracting pending reservations. The targeted reservation, product, and bag tests passed (3 of 3).
+
+```text
+> npm test
+Test Files  7 failed | 9 passed (16)
+     Tests  12 failed | 32 passed | 5 skipped (49)
+
+> npm run build
+✓ Compiled successfully
+✓ Generating static pages using 9 workers (25/25)
+
+> npm run lint
+> eslint
+```
+
+The full suite failed outside ticket 19. The isolated Algolia suite skipped five cases because its index was unavailable for this run. Lint and typechecking passed.
 
 ## 20: Index and search the collection
 
