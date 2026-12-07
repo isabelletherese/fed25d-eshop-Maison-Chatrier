@@ -56,6 +56,7 @@ create table if not exists public.orders (
   city text not null,
   phone_number text,
   contact_email text,
+  last_email_sent_at timestamptz,
   guest_token_hash text,
   is_gift boolean not null default false,
   gift_note text,
@@ -72,6 +73,22 @@ create table if not exists public.order_items (
   quantity integer not null check (quantity > 0),
   primary key (order_id, product_size_id)
 );
+
+create table if not exists public.order_email_attempts (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders (id) on delete cascade,
+  kind text not null check (kind in ('automatic', 'resend')),
+  idempotency_key text not null unique,
+  started_at timestamptz not null default now(),
+  claim_expires_at timestamptz not null,
+  outcome text not null check (outcome in ('in_progress', 'accepted', 'failed', 'uncertain')),
+  message_payload jsonb not null
+);
+
+create unique index if not exists order_email_one_automatic_attempt
+  on public.order_email_attempts (order_id) where kind = 'automatic';
+
+alter table public.order_email_attempts enable row level security;
 
 alter table public.products enable row level security;
 alter table public.product_sizes enable row level security;

@@ -315,15 +315,24 @@ Expose an Accounts operation that accepts an order ID after commit. Read the sto
 
 ### Acceptance criteria
 
-- [ ] A paid guest order uses the checkout contact address saved on that order. A paid signed-in order uses its saved account address even after a profile email change.
-- [ ] The email includes the order number, products, sizes, quantities, and paid SEK total after any saved discount.
-- [ ] Record the attempt and update the order’s last successful send time only after Resend accepts it. An unpaid order sends nothing.
+- [x] A paid guest order uses the checkout contact address saved on that order. A paid signed-in order uses its saved account address even after a profile email change.
+- [x] The email includes the order number, products, sizes, quantities, and paid SEK total after any saved discount.
+- [x] Record the attempt and update the order’s last successful send time only after Resend accepts it. An unpaid order sends nothing.
 
 ### Done when
 
-- [ ] **Vitest against the dev server.** Use test-created paid guest and account orders from the dev database and invoke the same Accounts operation the webhook will call. Capture sends in a local Resend test server and assert two distinct saved addresses, line items, discounted total, and recorded outcome. Verify the webhook delivery itself in ticket 29.
-- [ ] **Manual verification.** Inspect both captured messages against their seeded orders, then simulate a provider failure and check the recorded outcome. Use the test server for these checks.
-- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+- [x] **Vitest against the dev server.** Use test-created paid guest and account orders from the dev database and invoke the same Accounts operation the webhook will call. Capture sends in a local Resend test server and assert two distinct saved addresses, line items, discounted total, and recorded outcome. Verify the webhook delivery itself in ticket 29.
+- [x] **Manual verification.** Inspect both captured messages against their seeded orders, then simulate a provider failure and check the recorded outcome. Use the test server for these checks.
+- [x] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+### Verification notes
+
+- [x] Applied `db/22-order-email.sql` to the dev database. The test invokes `sendPaidOrderConfirmation` directly against that database, with a local HTTP server standing in for Resend.
+- [x] With the discount temporarily removed, the receipt test reported 200,00 SEK instead of 150,00 SEK. All three ticket tests passed after restoring the discount.
+- [x] Manually compared the two captured messages with their seeded orders. Each had its own saved recipient and order number, the saved product name, size M, quantity 2, and the 150,00 SEK paid total. A simulated HTTP 422 recorded `failed` and left the successful send time blank.
+- To repeat the manual check, run `npm test -- tests/order-email.test.ts` with a debugger breakpoint in the local test server's request callback. Inspect the captured guest and account payloads, then check the recorded outcome after the HTTP 422 response. The ticket has no browser UI. The webhook purchase flow is verified in ticket 29.
+- [x] `npm test` reported 33 passed and 9 failed. All three A7 tests passed. The failures were in existing account registration and confirmation scenarios and a collection image assertion.
+- [x] `npm run lint` and TypeScript passed. `npm run build` compiled and generated 24 pages with a temporary Turbopack worker-thread setting after the default build failed to bind a local port.
 
 
 ## 23: Resend a paid order confirmation
