@@ -361,7 +361,7 @@ Add Send again beside View order for a signed-in shopper’s own paid orders. An
 [x] To repeat the browser check, point the dev server at a local Resend stub that holds the first response briefly before returning HTTP 200 with a JSON email ID. Sign in with the test shopper, open My orders with a paid and a pending test order in two tabs, and click **Send again** on the paid order in both tabs while the first request is held. Inspect the stub for one message to the saved order address. Try again after acceptance to see the wait.
 [x] To run the A8 tests, start the dev server with `RESEND_EMAIL_URL=http://127.0.0.1:43123/emails RESEND_API_KEY=test-resend-key RESEND_FROM_EMAIL=receipts@example.com npm run dev`. Then run `npm test -- tests/order-resend.test.ts` in another terminal. Use `TEST_BASE_URL` if the server runs on a different port.
 [x] `npm test` reported 39 passed and 9 failed. All A7 and A8 tests passed. The nine failures match the account and collection failures recorded in ticket 22.
-[x] `npm run lint` passed. `npm run build` compiled, passed TypeScript, and generated 24 pages with a temporary Turbopack worker-thread setting. 
+[x] `npm run lint` passed. `npm run build` compiled, passed TypeScript, and generated 24 pages with a temporary Turbopack worker-thread setting.
 
 7. Completion remains open while the full suite has failures. The tests seed automatic-send outcomes. The real Stripe webhook and email delivery are covered by tickets 27 and 29.
 
