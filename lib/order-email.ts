@@ -2,7 +2,7 @@ import "server-only";
 import type { TransactionSql } from "postgres";
 import { z } from "zod";
 import { sql } from "./db";
-import { sendEmail, type EmailOutcome } from "./integrations/email";
+import { emailTimeoutMs, sendEmail, type EmailOutcome } from "./integrations/email";
 
 const sek = new Intl.NumberFormat("en-SE", {
   style: "currency",
@@ -10,8 +10,8 @@ const sek = new Intl.NumberFormat("en-SE", {
   currencyDisplay: "code",
 });
 
-// Leave time to record the result after the provider's five-second timeout.
-const claimSeconds = 15;
+// Leave time to record the result after the provider's timeout.
+const claimMs = emailTimeoutMs + 10_000;
 
 type Order = {
   user_id: string | null;
@@ -33,6 +33,8 @@ type Attempt = {
   message_payload: Message;
   claim: string;
 };
+
+type SendRequest = { kind: "automatic" } | { kind: "resend"; shopperId: string };
 
 type SendResult =
   | { status: EmailOutcome | "unavailable" | "unpaid" | "in_progress" }
@@ -66,17 +68,17 @@ async function readMessage(transaction: TransactionSql, orderId: string, order: 
   };
 }
 
-async function sendOrderConfirmation(orderId: string, shopperId?: string): Promise<SendResult> {
+async function sendOrderConfirmation(orderId: string, request: SendRequest): Promise<SendResult> {
   if (!z.uuid().safeParse(orderId).success) return { status: "unavailable" };
 
-  const kind = shopperId === undefined ? "automatic" : "resend";
+  const { kind } = request;
   const claimed = await sql.begin(async (transaction): Promise<Attempt | SendResult> => {
     // All senders use the same order lock to decide which attempt can proceed.
     const [order] = await transaction<Order[]>`
       select user_id, payment_status, contact_email, discount_ore
       from orders where id = ${orderId} for update
     `;
-    if (!order || (shopperId !== undefined && order.user_id !== shopperId)) {
+    if (!order || (request.kind === "resend" && order.user_id !== request.shopperId)) {
       return { status: "unavailable" };
     }
     if (order.payment_status !== "paid") return { status: "unpaid" };
@@ -94,11 +96,14 @@ async function sendOrderConfirmation(orderId: string, shopperId?: string): Promi
       `;
       if (previous) return { status: previous.outcome === "in_progress" ? "uncertain" : previous.outcome };
 
-      // A shopper may resend immediately after payment commits, before the webhook reaches Accounts.
-      const [resend] = await transaction`
-        select id from order_email_attempts where order_id = ${orderId} and kind = 'resend' limit 1
+      // A resend may already have reached the provider before the webhook reaches Accounts.
+      const [resend] = await transaction<{ outcome: EmailOutcome | "in_progress" }[]>`
+        select outcome from order_email_attempts
+        where order_id = ${orderId} and kind = 'resend' and outcome <> 'failed'
+        order by started_at desc, id desc
+        limit 1
       `;
-      if (resend) return { status: "uncertain" };
+      if (resend) return { status: resend.outcome === "accepted" ? "accepted" : "uncertain" };
     } else {
       const [cooldown] = await transaction<{ seconds: number }[]>`
         select ceil(extract(epoch from
@@ -121,7 +126,7 @@ async function sendOrderConfirmation(orderId: string, shopperId?: string): Promi
         const [attempt] = await transaction<Attempt[]>`
           update order_email_attempts
           set outcome = 'in_progress',
-              claim_expires_at = statement_timestamp() + ${claimSeconds} * interval '1 second'
+              claim_expires_at = statement_timestamp() + ${claimMs} * interval '1 millisecond'
           where id = ${previous.id}
           returning id, idempotency_key, message_payload, claim_expires_at::text as claim
         `;
@@ -138,7 +143,7 @@ async function sendOrderConfirmation(orderId: string, shopperId?: string): Promi
         (order_id, kind, idempotency_key, started_at, claim_expires_at, outcome, message_payload)
       values
         (${orderId}, ${kind}, ${idempotencyKey}, statement_timestamp(),
-         statement_timestamp() + ${claimSeconds} * interval '1 second', 'in_progress', ${sql.json(message)})
+         statement_timestamp() + ${claimMs} * interval '1 millisecond', 'in_progress', ${sql.json(message)})
       returning id, idempotency_key, message_payload, claim_expires_at::text as claim
     `;
     return attempt;
@@ -165,11 +170,11 @@ async function sendOrderConfirmation(orderId: string, shopperId?: string): Promi
 }
 
 export async function sendPaidOrderConfirmation(orderId: string): Promise<EmailOutcome> {
-  const { status } = await sendOrderConfirmation(orderId);
+  const { status } = await sendOrderConfirmation(orderId, { kind: "automatic" });
   if (status === "accepted" || status === "failed" || status === "uncertain") return status;
   return status === "in_progress" ? "uncertain" : "failed";
 }
 
 export function resendOrderConfirmation(orderId: string, shopperId: string): Promise<SendResult> {
-  return sendOrderConfirmation(orderId, shopperId);
+  return sendOrderConfirmation(orderId, { kind: "resend", shopperId });
 }

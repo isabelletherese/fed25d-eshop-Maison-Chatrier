@@ -353,7 +353,7 @@ Add Send again beside View order for a signed-in shopper’s own paid orders. An
 
 - [x] **Vitest against the dev server.** Use the resend handler and local test server with paid and unpaid test orders. Cover ownership, guest access, a held concurrent call, cooldown, accepted-but-timed-out delivery, same-key retry, and a fresh key for a new allowed attempt.
 - [x] **Manual verification.** Open My orders in two tabs, check button eligibility and feedback, and compare the results with captured sends.
-- [x] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
 
 ### Verification notes
 
@@ -363,3 +363,4 @@ Add Send again beside View order for a signed-in shopper’s own paid orders. An
 - To run the A8 tests, start the dev server with `RESEND_EMAIL_URL=http://127.0.0.1:43123/emails RESEND_API_KEY=test-resend-key RESEND_FROM_EMAIL=receipts@example.com npm run dev`. Then run `npm test -- tests/order-resend.test.ts` in another terminal. Use `TEST_BASE_URL` if the server runs on a different port.
 - `npm test` reported 39 passed and 9 failed. All A7 and A8 tests passed. The nine failures match the account and collection failures recorded in ticket 22.
 - `npm run lint` passed. `npm run build` compiled, passed TypeScript, and generated 24 pages with a temporary Turbopack worker-thread setting.
+- Completion remains open while the full suite has failures. The tests seed automatic-send outcomes. The real Stripe webhook and email delivery are covered by tickets 27 and 29.
