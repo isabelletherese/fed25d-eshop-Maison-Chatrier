@@ -7,9 +7,16 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 const baseUrl = process.env.TEST_BASE_URL || "http://localhost:3000";
 const indexName = process.env.ALGOLIA_INDEX_NAME;
 const prefix = `test-${randomUUID()}`;
-const names = ["Cobalt Coat", "Cobalt Trousers", "Cobalt Shell", "Cobalt Jacket", "Cobalt Cape"];
-const slugs = names.map((_, index) => `${prefix}-${index}`);
-const productNames = names.map((name) => `${prefix} ${name}`);
+const fixtures = [
+  { name: "Cobalt Coat", price: 20000, category: "outerwear" },
+  { name: "Cobalt Trousers", price: 30000, category: "outerwear" },
+  { name: "Cobalt Shell", price: 10000, category: "outerwear" },
+  { name: "Cobalt Jacket", price: 20000, category: "outerwear" },
+  { name: "Cobalt Cape", price: 20000, category: "outerwear" },
+  { name: "Cobalt Top", price: 5000, category: "tops" },
+];
+const slugs = fixtures.map((_, index) => `${prefix}-${index}`);
+const productNames = fixtures.map(({ name }) => `${prefix} ${name}`);
 let sql: ReturnType<typeof postgres>;
 let client: ReturnType<typeof algoliasearch>;
 
@@ -31,6 +38,26 @@ test("C2: the search route rejects a page below one", async () => {
   await search({ page: "0" }, 400);
 });
 
+test.skipIf(!process.env.TEST_COLLECTION_OUTAGE_URL)(
+  "C2: unavailable search returns 503 and the collection offers a retry with the same selections",
+  async () => {
+    const outageUrl = process.env.TEST_COLLECTION_OUTAGE_URL!;
+    const query = "?q=cobalt&category=outerwear&sort=price-asc&page=2";
+    const api = await fetch(new URL(`/api/collection${query}`, outageUrl));
+    expect(api.status).toBe(503);
+    expect(await api.json()).toEqual({ error: "Collection search is unavailable." });
+
+    const page = await fetch(new URL(`/collection${query}`, outageUrl));
+    expect(page.status).toBe(200);
+    const html = await page.text();
+    expect(html).toContain("Try again");
+    expect(html).toMatch(/<input[^>]*value="cobalt"/);
+    expect(html).toMatch(/<option[^>]*value="outerwear"[^>]*selected/);
+    expect(html).toMatch(/<option[^>]*value="price-asc"[^>]*selected/);
+    expect(html).toContain('/collection?q=cobalt&amp;category=outerwear&amp;sort=price-asc&amp;page=2');
+  },
+);
+
 describe("C2: indexed collection", () => {
   beforeAll(async () => {
     const { DATABASE_URL, ALGOLIA_APP_ID, ALGOLIA_WRITE_API_KEY } = process.env;
@@ -47,13 +74,13 @@ describe("C2: indexed collection", () => {
       const [{ position }] = await transaction<{ position: number }[]>`
         select coalesce(max(collection_position), 0) as position from products
       `;
-      for (const [index, slug] of slugs.entries()) {
+      for (const [index, { price, category }] of fixtures.entries()) {
         await transaction`
           insert into products
             (slug, name, category, color, fit_description, photo_paths, price_ore, collection_position)
           values
-            (${slug}, ${productNames[index]}, 'outerwear', 'Black', 'Test fit',
-             array['/catalog/coat.jpg'], 20000, ${position + index + 1})
+            (${slugs[index]}, ${productNames[index]}, ${category}, 'Black', 'Test fit',
+             array['/catalog/coat.jpg'], ${price}, ${position + index + 1})
         `;
       }
     });
@@ -110,13 +137,36 @@ describe("C2: indexed collection", () => {
   });
 
   test("C2: prefixes, typos and pagination work with the same query", async () => {
-    expect(await search({ q: "coba", page: "2" })).toMatchObject({
+    expect(await search({ q: "coba", category: "outerwear", page: "2" })).toMatchObject({
       products: [{ name: productNames[4] }],
       page: 2,
       totalPages: 2,
     });
     expect(await search({ q: "coblat" })).toMatchObject({
       products: productNames.slice(0, 4).map((name) => ({ name })),
+    });
+  });
+
+  test.each([
+    ["price-asc", [2, 0, 3, 4, 1]],
+    ["price-desc", [1, 0, 3, 4, 2]],
+    ["name-asc", [4, 0, 3, 2, 1]],
+    ["name-desc", [1, 2, 3, 0, 4]],
+  ] as const)("C2: %s sorts outerwear across two pages", async (sort, order) => {
+    const params = { q: "cobalt", category: "outerwear", sort };
+    const first = await search(params);
+    const second = await search({ ...params, page: "2" });
+    const sortedNames = order.map((index) => productNames[index]);
+
+    expect(first).toMatchObject({
+      products: sortedNames.slice(0, 4).map((name) => ({ name })),
+      page: 1,
+      totalPages: 2,
+    });
+    expect(second).toMatchObject({
+      products: [{ name: sortedNames[4] }],
+      page: 2,
+      totalPages: 2,
     });
   });
 
@@ -140,7 +190,10 @@ describe("C2: indexed collection", () => {
         { objectID: before.products[0].objectID, name: updatedName },
         ...productNames.slice(1, 4).map((name) => ({ name })),
       ],
-      totalPages: 1,
+      totalPages: 2,
+    });
+    expect(await search({ page: "2" })).toMatchObject({
+      products: [{ name: productNames[5] }],
     });
   }, 90_000);
 });

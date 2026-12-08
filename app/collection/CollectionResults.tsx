@@ -19,7 +19,12 @@ export default function CollectionResults({
       {results === undefined ? (
         <p role="status" className="py-12 text-center">Loading the collection…</p>
       ) : results === null ? (
-        <p role="alert" className="py-12 text-center">Collection search is unavailable.</p>
+        <div className="py-12 text-center">
+          <p role="alert">Collection search is unavailable.</p>
+          <a href={`/collection?${query}`} data-collection-retry className="mt-2 inline-block underline">
+            Try again
+          </a>
+        </div>
       ) : results.products.length === 0 ? (
         <p className="py-12 text-center">No garments match your search.</p>
       ) : (

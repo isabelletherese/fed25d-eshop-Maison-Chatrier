@@ -254,6 +254,20 @@ The collection now renders the search form and results in the initial HTML. The 
 
 The agent verified both flows in Chrome. Typing `coat` with JavaScript enabled updated the URL and showed matching garments immediately. With JavaScript disabled, the form was visible on reload and **Sök** submitted `q=coat` and displayed the server-rendered results. Lint and typechecking passed for this change. The production build still hit the Turbopack local-port restriction.
 
+## Ticket 21
+
+> $implement ticket 21
+
+**The answer**
+
+The collection keeps the search query, category, sort order, and page in the URL. Search waits 300 ms, while category and sort apply immediately. Changing any of these selections resets pagination and replaces the current history entry. Changing pages adds a history entry. If search is unavailable, **Try again** keeps the selections and page.
+
+**The changes**
+
+I paused the commit to review the code and try the collection by hand. I found that selecting a category together with a price or name sort returned no products. I asked the agent to investigate. The four live Algolia sort replicas lacked the category filter and name search settings. The agent applied both settings and added `npm run index:products -- --settings-only` so we can update existing replicas without rebuilding product records.
+
+I then asked the agent to complete the last Done when check and record the results. The outage test failed with a temporary change to the retry link and passed after restoration. All four sorts passed across two pages with a category selected. Build and lint passed. The full suite reported 43 passing and 11 failing tests, including two catalog failures caused by a connection reset and an indexing timeout. Chrome checks covered URL restoration, Back, and the outage state. A successful browser retry after restoring Algolia still needs verification.
+
 ## Ticket 22
 
 **The answer**

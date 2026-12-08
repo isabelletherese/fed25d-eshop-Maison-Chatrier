@@ -7,10 +7,28 @@ const replicas = {
   name_asc: "asc(name_position)",
   name_desc: "desc(name_position)",
 };
+const searchSettings = {
+  searchableAttributes: ["name"],
+  attributesForFaceting: ["filterOnly(category)"],
+  customRanking: ["asc(collection_position)"],
+};
+
+async function configureSortReplicas(client: ReturnType<typeof algoliasearch>, indexName: string) {
+  await Promise.all(Object.entries(replicas).map(async ([suffix, ranking]) => {
+    const replicaName = `${indexName}_${suffix}`;
+    const { taskID } = await client.setSettings({
+      indexName: replicaName,
+      indexSettings: { ...searchSettings, ranking: [ranking, "custom"] },
+    });
+    await client.waitForTask({ indexName: replicaName, taskID });
+  }));
+}
 
 async function indexProducts() {
   const { ALGOLIA_APP_ID, ALGOLIA_WRITE_API_KEY, ALGOLIA_INDEX_NAME } = process.env;
-  const slugs = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const settingsOnly = args.length === 1 && args[0] === "--settings-only";
+  const slugs = settingsOnly ? [] : args;
   if (!ALGOLIA_APP_ID || !ALGOLIA_WRITE_API_KEY || !ALGOLIA_INDEX_NAME) {
     throw new Error("Algolia application ID, write key and index name are required.");
   }
@@ -19,6 +37,12 @@ async function indexProducts() {
   const isTestIndex = /^maison_chatrier_products_test_[a-z0-9]+$/.test(indexName);
   if (indexName !== "maison_chatrier_products_dev" && !isTestIndex) {
     throw new Error("Use maison_chatrier_products_dev or an isolated test index.");
+  }
+  const client = algoliasearch(ALGOLIA_APP_ID, ALGOLIA_WRITE_API_KEY);
+  if (settingsOnly) {
+    await configureSortReplicas(client, indexName);
+    console.log(`Configured search and sort settings in ${indexName}.`);
+    return;
   }
   if (isTestIndex !== Boolean(slugs.length) || slugs.some((slug) => !slug.startsWith("test-"))) {
     throw new Error("Supply test product slugs only when indexing an isolated test index.");
@@ -29,7 +53,6 @@ async function indexProducts() {
   register("./server-only-loader.mjs", import.meta.url);
   const dbPath = "../lib/db.ts";
   const { sql }: typeof import("../lib/db") = await import(dbPath);
-  const client = algoliasearch(ALGOLIA_APP_ID, ALGOLIA_WRITE_API_KEY);
 
   try {
     await sql.begin(async (transaction) => {
@@ -63,30 +86,12 @@ async function indexProducts() {
         .sort((first, second) => nameOrder.compare(first.name, second.name))
         .map((product, index) => ({ ...product, name_position: index + 1 }));
       const replicaNames = Object.keys(replicas).map((suffix) => `${indexName}_${suffix}`);
-
       const primary = await client.setSettings({
         indexName,
-        indexSettings: {
-          replicas: replicaNames,
-          searchableAttributes: ["name"],
-          attributesForFaceting: ["filterOnly(category)"],
-          customRanking: ["asc(collection_position)"],
-        },
-        forwardToReplicas: true,
+        indexSettings: { ...searchSettings, replicas: replicaNames },
       });
       await client.waitForTask({ indexName, taskID: primary.taskID });
-
-      for (const [suffix, ranking] of Object.entries(replicas)) {
-        const replicaName = `${indexName}_${suffix}`;
-        const { taskID } = await client.setSettings({
-          indexName: replicaName,
-          indexSettings: {
-            ranking: [ranking, "custom"],
-            customRanking: ["asc(collection_position)"],
-          },
-        });
-        await client.waitForTask({ indexName: replicaName, taskID });
-      }
+      await configureSortReplicas(client, indexName);
 
       const recordIds = new Set(records.map(({ objectID }) => objectID));
       const obsoleteIds: string[] = [];

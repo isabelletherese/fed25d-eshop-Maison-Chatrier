@@ -489,7 +489,38 @@ Apply the category filter before sorting and pagination. Configure the four agre
 
 - [ ] **Vitest against the dev server.** Request URLs with more than four matches in one category and check each sort across two pages. Simulate an unavailable search service and verify the error response.
 - [ ] **Manual verification.** Check the controls, debounce, shared URL, Back behavior, and retry after restoring search.
-- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+- [x] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+### Verification
+
+On `/collection`, type a product name without submitting the form, select a category and sort, and check that changes reset pagination to page 1. With more than four results, open the next page, use Back, and reopen the copied URL. Check each sort across both pages. With the search service unavailable, check that **Try again** keeps the selections and page. Restore search and retry. Open a product URL directly while search is unavailable.
+
+Run `npm run index:products -- --settings-only` to apply the search settings to the four existing replicas without rebuilding product records. After running it against the development index, all four sorts returned the expected outerwear order through the collection API, both with and without the query `CoAt`.
+
+Run `npm test -- tests/collection.test.ts` with the same isolated `ALGOLIA_INDEX_NAME` as the dev server. Set `TEST_COLLECTION_OUTAGE_URL` to a dev server with an invalid search key or an unpublished test index to run the outage check. To repeat the regression check, add `-t 'unavailable search'`. The test failed with one assertion when the retry link text was temporarily changed in the verification copy. It expected the collection response to contain `Try again`. The outage test passed in the full run after the original text was restored.
+
+Chrome checks covered automatic search, shared URL selections, pagination and Back, the outage message and retry link, and direct product navigation during an outage. The desktop and 440 px mobile comparison used `docs/design/Collection.png`. The approved controls use the existing dropdowns, search field and page links. The mockup's editorial panel, merchandising labels, and shared header and footer differences are outside this ticket.
+
+Verification output excerpts:
+
+```text
+> npm test
+Test Files  5 failed | 11 passed (16)
+     Tests  11 failed | 43 passed (54)
+
+> npm run build
+✓ Compiled successfully in 790ms
+  Finished TypeScript in 1721ms ...
+✓ Generating static pages using 9 workers (25/25) in 420ms
+  Finalizing page optimization ...
+
+> npm run lint
+> eslint
+```
+
+All four sort tests passed across both pages with the category filter. Two catalog tests failed. The default collection request ended with `ECONNRESET`, and the repeat indexing command timed out. The other nine failures were in registration, email change, product stock and order resend. The test command exited with code 1.
+
+The build ran in a separate verification copy. Build and lint exited with code 0. A successful browser retry after restoring Algolia still needs verification.
 
 ## 28: Sync paid stock to Algolia
 
