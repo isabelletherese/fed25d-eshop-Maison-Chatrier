@@ -540,3 +540,48 @@ Use the product and size IDs passed by Orders after commit to read current Postg
 - [ ] **Vitest against the dev server.** Send a signed test payment through the webhook and compare affected test records with Postgres. Force the stock update to fail, check the successful webhook response, and verify reconciliation after rerunning the script.
 - [ ] **Manual verification.** Compare the paid test order’s affected sizes in Postgres and Algolia, including after a failed sync and rebuild.
 - [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+## 32: Replace the homepage hero image with a silent film
+
+**Owner:** Catalog **User stories:** C1 **Blocked by:** nothing
+
+### What to build
+
+Show `/videos/hero-film.mp4` edge to edge on the homepage on desktop and mobile. Remove the hero heading and description. Keep **Explore the collection** on the left as an overlay near the bottom. The film starts automatically and loops, with a discreet Pause control in its lower-right corner. Use the current hero image as the poster and fallback.
+
+### Acceptance criteria
+
+- [ ] Open `/` on desktop and mobile. The film starts automatically, plays inline, and loops without sound. The MP4 contains no audio track.
+- [ ] The film spans the page width on desktop and mobile. The square mobile framing centers the crop at 65% of the source frame width, measured from the left.
+- [ ] Pause the film using the lower-right control, then use the same control to resume playback. The control is keyboard operable and its accessible label reflects the action.
+- [ ] The current hero image appears while the film loads and remains visible if playback fails or cannot start. With reduced motion enabled, the image appears in place of the film.
+- [x] The hero shows **Explore the collection** on the left over the film. The previous heading and description are removed. The link opens `/collection`.
+
+### Done when
+
+- [x] **Vitest against the dev server.** Fetch `/`, expect HTTP 200, and verify the hero uses the film with the existing image as its poster and still links to `/collection`. Temporarily break the film source, observe the test fail, restore it, and verify it passes.
+- [ ] **Manual verification.** Compare `/` directly with the Home mockup on desktop and mobile. Check the framing, playback, looping, pause and resume, and collection link. Throttle the video request to check the poster, block it to check the fallback, and enable reduced motion to check the still image. Inspect the MP4 to confirm it has no audio track. Record the approved video replacement and playback control as deviations from the mockup.
+- [ ] Every criterion passes by hand. Record the browser check steps and the passing output of `npm test`, `npm run build`, and `npm run lint`.
+
+### Verification
+
+Open `/` in Chrome at desktop width and at 440 px using device emulation. Compare the hero with the Home mockup, confirm the film fills the width, then pause and resume with the lower-right control and follow **Explore the collection**. The approved departures are the edge-to-edge film, removal of hero copy, left overlay link, and playback button. Chrome showed the mobile crop and playback on both widths, and the link opened `/collection`. With a temporarily missing video source, Chrome showed the existing still image. The asset inspection found no audio track. The slow-load poster and reduced-motion checks remain open.
+
+The homepage integration test failed with the intentionally missing source and all three homepage tests passed after restoration.
+
+```text
+> npm test
+Test Files  5 failed | 11 passed (16)
+     Tests  8 failed | 34 passed | 17 skipped (59)
+
+> npm run build
+Turbopack: binding to a port failed with Operation not permitted
+
+> npm run build -- --webpack
+Production build passed
+
+> npm run lint
+> eslint
+```
+
+The full suite reported failures in collection, orders, email change, order resend, and registration. Lint and typechecking passed.
