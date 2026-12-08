@@ -76,8 +76,7 @@ export default function HeroFilm() {
           type="button"
           aria-label={playing ? "Pause hero film" : "Play hero film"}
           onClick={togglePlayback}
-          className="absolute right-4 bottom-4 z-10 grid size-11 place-items-center rounded-full bg-ink/70 text-white hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-4 motion-reduce:hidden"
-        >
+          className="absolute right-4 bottom-4 z-10 grid size-11 place-items-center text-white hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-4 motion-reduce:hidden">
           <span aria-hidden="true">{playing ? "Ⅱ" : "▶"}</span>
         </button>
       )}

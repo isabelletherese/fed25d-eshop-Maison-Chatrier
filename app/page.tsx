@@ -5,13 +5,14 @@ import ServiceStrip from "./_components/ServiceStrip";
 export default function Home() {
   return (
     <main className="flex-1">
-      <section aria-label="Maison Chatrier" className="relative isolate aspect-square overflow-hidden bg-ink text-white md:aspect-auto md:min-h-[min(58vw,47rem)]">
+      <section
+        aria-label="Maison Chatrier"
+        className="relative isolate aspect-square overflow-hidden bg-ink text-white md:aspect-auto md:min-h-[min(58vw,47rem)]">
         <HeroFilm />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-ink/60 to-transparent" />
         <Link
           href="/collection"
-          className="absolute bottom-10 left-5 inline-flex border border-white/60 bg-ink px-6 py-4 text-xs uppercase tracking-widest hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 sm:left-12"
-        >
+          className="absolute bottom-10 left-5 inline-flex border border-white/60 bg-ink px-6 py-4 text-xs uppercase tracking-widest hover:bg-taupe-900 focus-visible:outline-2 focus-visible:outline-offset-4 sm:left-12">
           Explore the collection
         </Link>
       </section>
@@ -25,14 +26,19 @@ export default function Home() {
         </p>
       </section>
       <ServiceStrip />
-      <section aria-labelledby="newsletter-title" className="bg-[#191f21] text-white">
+      <section
+        aria-labelledby="newsletter-title"
+        className="bg-[#191f21] text-white">
         <div className="mx-auto grid max-w-screen-2xl gap-8 px-5 pb-20 pt-12 sm:px-16 lg:grid-cols-[5fr_3fr]">
           <div>
-            <h2 id="newsletter-title" className="font-serif text-4xl sm:text-[2.5rem]">
+            <h2
+              id="newsletter-title"
+              className="font-serif text-4xl sm:text-[2.5rem]">
               A letter from Maison
             </h2>
             <p className="mt-3 text-[0.8125rem]">
-              New collections, intimate stories, and invitations. Occasionally, thoughtfully.
+              New collections, intimate stories, and invitations. Occasionally,
+              thoughtfully.
             </p>
           </div>
           <div className="lg:pt-6">
@@ -44,11 +50,16 @@ export default function Home() {
                 disabled
                 className="min-w-0 flex-1 text-[0.8125rem] placeholder:text-white"
               />
-              <button type="button" disabled className="pr-3 text-[0.625rem] uppercase">
+              <button
+                type="button"
+                disabled
+                className="pr-3 text-[0.625rem] uppercase">
                 Subscribe <span aria-hidden="true">→</span>
               </button>
             </div>
-            <p className="mt-5 text-[0.625rem]">By subscribing, you agree to our Privacy Policy.</p>
+            <p className="mt-5 text-[0.625rem]">
+              By subscribing, you agree to our Privacy Policy.
+            </p>
           </div>
         </div>
       </section>
