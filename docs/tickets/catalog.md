@@ -481,14 +481,14 @@ Apply the category filter before sorting and pagination. Configure the four agre
 
 ### Acceptance criteria
 
-- [ ] Choose price ascending or descending or name A–Z or Z–A and see that order across page boundaries. Equal prices retain curated order.
-- [ ] Changing search, category, or sort replaces the current entry and resets the page to 1. Only page changes create history entries. Search waits roughly 300 ms, and category and sort apply immediately.
-- [ ] Reload or share a URL and recover all selections. A search timeout or invalid key shows a retry message with the selections intact. Direct product links still open.
+- [x] Choose price ascending or descending or name A–Z or Z–A and see that order across page boundaries. Equal prices retain curated order.
+- [x] Changing search, category, or sort replaces the current entry and resets the page to 1. Only page changes create history entries. Search waits roughly 300 ms, and category and sort apply immediately.
+- [x] Reload or share a URL and recover all selections. A search timeout or invalid key shows a retry message with the selections intact. Direct product links still open.
 
 ### Done when
 
-- [ ] **Vitest against the dev server.** Request URLs with more than four matches in one category and check each sort across two pages. Simulate an unavailable search service and verify the error response.
-- [ ] **Manual verification.** Check the controls, debounce, shared URL, Back behavior, and retry after restoring search.
+- [x] **Vitest against the dev server.** Request URLs with more than four matches in one category and check each sort across two pages. Simulate an unavailable search service and verify the error response.
+- [x] **Manual verification.** Check the controls, debounce, shared URL, Back behavior, and retry after restoring search.
 - [x] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
 
 ### Verification
@@ -551,17 +551,17 @@ Show `/videos/hero-film.mp4` edge to edge on the homepage on desktop and mobile.
 
 ### Acceptance criteria
 
-- [ ] Open `/` on desktop and mobile. The film starts automatically, plays inline, and loops without sound. The MP4 contains no audio track.
-- [ ] The film spans the page width on desktop and mobile. The square mobile framing centers the crop at 65% of the source frame width, measured from the left.
-- [ ] Pause the film using the lower-right control, then use the same control to resume playback. The control is keyboard operable and its accessible label reflects the action.
-- [ ] The current hero image appears while the film loads and remains visible if playback fails or cannot start. With reduced motion enabled, the image appears in place of the film.
+- [x] Open `/` on desktop and mobile. The film starts automatically, plays inline, and loops without sound. The MP4 contains no audio track.
+- [x] The film spans the page width on desktop and mobile. The square mobile framing centers the crop at 65% of the source frame width, measured from the left.
+- [x] Pause the film using the lower-right control, then use the same control to resume playback. The control is keyboard operable and its accessible label reflects the action.
+- [x] The current hero image appears while the film loads and remains visible if playback fails or cannot start. With reduced motion enabled, the image appears in place of the film.
 - [x] The hero shows **Explore the collection** on the left over the film. The previous heading and description are removed. The link opens `/collection`.
 
 ### Done when
 
 - [x] **Vitest against the dev server.** Fetch `/`, expect HTTP 200, and verify the hero uses the film with the existing image as its poster and still links to `/collection`. Temporarily break the film source, observe the test fail, restore it, and verify it passes.
-- [ ] **Manual verification.** Compare `/` directly with the Home mockup on desktop and mobile. Check the framing, playback, looping, pause and resume, and collection link. Throttle the video request to check the poster, block it to check the fallback, and enable reduced motion to check the still image. Inspect the MP4 to confirm it has no audio track. Record the approved video replacement and playback control as deviations from the mockup.
-- [ ] Every criterion passes by hand. Record the browser check steps and the passing output of `npm test`, `npm run build`, and `npm run lint`.
+- [x] **Manual verification.** Compare `/` directly with the Home mockup on desktop and mobile. Check the framing, playback, looping, pause and resume, and collection link. Throttle the video request to check the poster, block it to check the fallback, and enable reduced motion to check the still image. Inspect the MP4 to confirm it has no audio track. Record the approved video replacement and playback control as deviations from the mockup.
+- [x] Every criterion passes by hand. Record the browser check steps and the passing output of `npm test`, `npm run build`, and `npm run lint`.
 
 ### Verification
 
