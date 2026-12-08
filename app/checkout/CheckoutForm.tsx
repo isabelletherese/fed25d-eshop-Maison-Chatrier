@@ -176,149 +176,6 @@ export default function CheckoutForm({ children, accountEmail, shipping }: Check
             setFieldErrors((previous) => ({ ...previous, [field.id]: message }));
           }
         }}>
-          <section id="checkout-details" className="scroll-mt-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <h2 className="font-serif text-[1.75rem] leading-tight">1. Contact</h2>
-              {!accountEmail && (
-                <p className="text-xs">
-                  Already have an account?{" "}
-                  <Link href="/sign-in?returnTo=/checkout" className="underline underline-offset-2">Sign in</Link>
-                </p>
-              )}
-            </div>
-            {accountEmail ? (
-              <>
-                <p className="mt-4 text-[0.625rem] uppercase">Email address</p>
-                <p className="mt-2 break-all border border-stone-400 bg-white/40 px-3.5 py-3 text-sm">{accountEmail}</p>
-              </>
-            ) : (
-              <div className="mt-4">
-                <label htmlFor="contactEmail" className="block text-[0.625rem] uppercase">Email address</label>
-                <input {...validationAttributes("contactEmail", "Email address")} name="contactEmail"
-                  type="email" autoComplete="email" required className={fieldClass} />
-                {renderFieldError("contactEmail")}
-              </div>
-            )}
-          </section>
-          <h2 className="mt-9 font-serif text-[1.75rem] leading-tight">2. Shipping address</h2>
-          <div className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-4">
-            {deliveryFields.map(({ name, label, autoComplete }) => (
-              <div key={name} className={name === "streetAddress" ? "sm:col-span-4" : name === "postcode" ? undefined : "sm:col-span-2"}>
-                <label htmlFor={name} className="block text-[0.625rem] uppercase">{label}</label>
-                <input {...validationAttributes(name, label)} name={name} autoComplete={autoComplete} defaultValue={shipping?.[name] ?? ""} required
-                  pattern={name === "postcode" ? "[0-9]{3} ?[0-9]{2}" : undefined}
-                  title={name === "postcode" ? "Enter a five-digit Swedish postcode." : undefined}
-                  className={fieldClass} />
-                {renderFieldError(name)}
-              </div>
-            ))}
-            <div>
-              <p className="text-[0.625rem] uppercase">Country / region</p>
-              <p className="mt-2 border border-stone-400 bg-white/40 px-3.5 py-3 text-sm">Sweden</p>
-            </div>
-            <div className="sm:col-span-4">
-              <label htmlFor="phoneNumber" className="block text-[0.625rem] uppercase">Phone number <span className="normal-case text-stone-600">(optional)</span></label>
-              <input {...validationAttributes("phoneNumber", "Phone number")} name="phoneNumber" type="tel" autoComplete="tel" defaultValue={shipping?.phoneNumber}
-                className={fieldClass} />
-              {renderFieldError("phoneNumber")}
-            </div>
-          </div>
-          <section id="checkout-delivery" className="mt-9 scroll-mt-6">
-            <h2 className="font-serif text-[1.75rem] leading-tight">3. Delivery method</h2>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border border-stone-400 bg-[#ebe9e1] px-4 py-4 text-xs sm:min-h-14">
-              <span>Standard delivery · 2–4 business days</span>
-              <span>Complimentary</span>
-            </div>
-          </section>
-          {isGift && (
-            <div className="mt-5">
-              <label htmlFor="giftNote" className="block text-[0.625rem] uppercase">
-                Personal note <span className="normal-case text-stone-600">(optional)</span>
-              </label>
-              <textarea id="giftNote" name="giftNote" rows={3} maxLength={giftNoteLimit} className={fieldClass} />
-            </div>
-          )}
-          <fieldset id="checkout-payment" className="mt-9 scroll-mt-6" aria-describedby="demo-payment-note">
-            <legend className="font-serif text-[1.75rem] leading-tight">4. Payment</legend>
-            <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3 text-xs">
-              <label className="flex cursor-pointer items-center gap-2">
-                <input type="radio" name="paymentMethod" value="card" checked={paymentMethod === "card"}
-                  onChange={() => setPaymentMethod("card")} className="accent-ink" />
-                Credit or debit card
-              </label>
-              <label className="flex cursor-pointer items-center gap-2">
-                <input type="radio" name="paymentMethod" value="paypal" checked={paymentMethod === "paypal"}
-                  onChange={() => setPaymentMethod("paypal")} className="accent-ink" />
-                PayPal
-              </label>
-            </div>
-            <p id="demo-payment-note" className="mt-4 text-xs text-stone-600">
-              {paymentMethod === "card" ? "Use test card details. Payment is simulated." : "PayPal payment is simulated."}
-            </p>
-            {paymentMethod === "card" && (
-              <>
-                <div className="mt-5 grid gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1fr)]">
-                  <label className="block text-[0.625rem] uppercase">
-                    Card number
-                    <input {...validationAttributes("checkout-card-number", "Card number")} data-card-detail required inputMode="numeric" autoComplete="off" maxLength={23}
-                      placeholder="Card number" pattern="(?:[0-9] ?){12,18}[0-9]"
-                      title="Enter 13 to 19 digits, with optional spaces."
-                      className={fieldClass} />
-                    {renderFieldError("checkout-card-number")}
-                  </label>
-                  <label className="block text-[0.625rem] uppercase">
-                    Expiry date
-                    <input {...validationAttributes("checkout-expiry", "Expiry date")} data-card-detail required inputMode="numeric" autoComplete="off" maxLength={7}
-                      placeholder="MM / YY" pattern="(?:0[1-9]|1[0-2]) ?/ ?[0-9]{2}"
-                      title="Enter the expiry date as MM/YY."
-                      className={fieldClass} />
-                    {renderFieldError("checkout-expiry")}
-                  </label>
-                  <label className="block text-[0.625rem] uppercase">
-                    Security code
-                    <input {...validationAttributes("checkout-cvc", "Security code")} data-card-detail required inputMode="numeric" autoComplete="off" maxLength={4}
-                      placeholder="CVC" pattern="[0-9]{3,4}"
-                      title="Enter 3 or 4 digits."
-                      className={fieldClass} />
-                    {renderFieldError("checkout-cvc")}
-                  </label>
-                </div>
-                <label className="mt-5 flex w-fit cursor-pointer items-center gap-2 text-xs">
-                  <input type="checkbox" className="accent-ink" checked={billingSameAsShipping}
-                    onChange={(event) => setBillingSameAsShipping(event.target.checked)} />
-                  Billing address is the same as shipping address
-                </label>
-                {!billingSameAsShipping && (
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                    <label className="text-[0.625rem] uppercase sm:col-span-2">
-                      Billing street address
-                      <input {...validationAttributes("billing-street", "Billing street address")} autoComplete="billing street-address"
-                        required className={fieldClass} />
-                      {renderFieldError("billing-street")}
-                    </label>
-                    <label className="text-[0.625rem] uppercase">
-                      Billing city
-                      <input {...validationAttributes("billing-city", "Billing city")} autoComplete="billing address-level2"
-                        required className={fieldClass} />
-                      {renderFieldError("billing-city")}
-                    </label>
-                    <label className="text-[0.625rem] uppercase">
-                      Billing postcode
-                      <input {...validationAttributes("billing-postcode", "Billing postcode")} autoComplete="billing postal-code"
-                        required pattern="[0-9]{3} ?[0-9]{2}" title="Enter a five-digit Swedish postcode." className={fieldClass} />
-                      {renderFieldError("billing-postcode")}
-                    </label>
-                  </div>
-                )}
-              </>
-            )}
-          </fieldset>
-          {error && <p role="alert" className="mt-5 text-sm text-red-700">{error}</p>}
-          <button type="submit" disabled={placing || hasShortage || !quote?.lines.length}
-            className="mt-8 w-full cursor-pointer bg-[#191f20] px-4 py-[18px] text-[0.6875rem] uppercase text-white disabled:cursor-default disabled:opacity-50">
-            {placing ? "Placing order…" : "Place order"}
-            {!placing && pieceCount > 0 && <span> — {total} <span aria-hidden="true">→</span></span>}
-          </button>
           <fieldset disabled={placing || Boolean(payment)}>
             <section id="checkout-details" className="scroll-mt-6">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -349,7 +206,7 @@ export default function CheckoutForm({ children, accountEmail, shipping }: Check
               {deliveryFields.map(({ name, label, autoComplete }) => (
                 <div key={name} className={name === "streetAddress" ? "sm:col-span-4" : name === "postcode" ? undefined : "sm:col-span-2"}>
                   <label htmlFor={name} className="block text-[0.625rem] uppercase">{label}</label>
-                  <input {...validationAttributes(name, label)} name={name} autoComplete={autoComplete} required
+                  <input {...validationAttributes(name, label)} name={name} autoComplete={autoComplete} defaultValue={shipping?.[name] ?? ""} required
                     pattern={name === "postcode" ? "[0-9]{3} ?[0-9]{2}" : undefined}
                     title={name === "postcode" ? "Enter a five-digit Swedish postcode." : undefined}
                     className={fieldClass} />
@@ -362,7 +219,7 @@ export default function CheckoutForm({ children, accountEmail, shipping }: Check
               </div>
               <div className="sm:col-span-4">
                 <label htmlFor="phoneNumber" className="block text-[0.625rem] uppercase">Phone number <span className="normal-case text-stone-600">(optional)</span></label>
-                <input {...validationAttributes("phoneNumber", "Phone number")} name="phoneNumber" type="tel" autoComplete="tel"
+                <input {...validationAttributes("phoneNumber", "Phone number")} name="phoneNumber" type="tel" autoComplete="tel" defaultValue={shipping?.phoneNumber}
                   className={fieldClass} />
                 {renderFieldError("phoneNumber")}
               </div>
