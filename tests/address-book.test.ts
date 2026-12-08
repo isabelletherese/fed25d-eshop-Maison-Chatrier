@@ -9,6 +9,7 @@ const fixture = `test-address-book-${crypto.randomUUID()}`;
 const created: string[] = [];
 const orderFixture = `${fixture}-order`;
 const otherEmail = `${fixture}@example.com`;
+const preferenceEmail = `${fixture}-preference@example.com`;
 const otherPassword = "Maison-test-password-42";
 const address = { fullName: fixture, streetAddress: "Testgatan 1", postcode: "123 45", city: "Stockholm", phoneNumber: "" };
 
@@ -16,7 +17,7 @@ afterAll(async () => {
   try {
     if (created.length) await sql`delete from shipping_addresses where id in ${sql(created)}`;
     await sql`delete from orders where full_name = ${orderFixture}`;
-    await sql`delete from auth.users where email = ${otherEmail}`;
+    await sql`delete from auth.users where email in (${otherEmail}, ${preferenceEmail})`;
   } finally {
     await sql.end();
   }
@@ -192,20 +193,82 @@ test("A6 edits and deletes only saved addresses and preserves the order snapshot
   });
 });
 
-test("A6 rejects edits and deletion by another signed-in shopper", async () => {
-  const registration = await post(new URL("/api/auth/sign-up", baseUrl), { email: otherEmail, password: otherPassword });
+function setPreferred(url: URL, cookie: string, isPreferred: boolean) {
+  return fetch(url, {
+    method: "PATCH",
+    headers: { Cookie: cookie, "Content-Type": "application/json" },
+    body: JSON.stringify({ isPreferred }),
+  });
+}
+
+async function registerTestShopper(email: string) {
+  const registration = await post(new URL("/api/auth/sign-up", baseUrl), { email, password: otherPassword });
   expect(registration.status).toBe(202);
   const [user] = await sql<{ confirmation_token: string }[]>`
-    select confirmation_token from auth.users where email = ${otherEmail}
+    select confirmation_token from auth.users where email = ${email}
   `;
   if (user.confirmation_token) {
     const link = new URL("/api/auth/confirm", baseUrl);
     link.searchParams.set("token_hash", user.confirmation_token);
     expect((await fetch(link, { redirect: "manual" })).status).toBe(303);
   }
+  return signIn(email, otherPassword);
+}
 
+test("A9 remembers the preferred address and fills it in at checkout", async () => {
+  const cookie = await registerTestShopper(preferenceEmail);
+  const firstName = `${fixture}-preference-first`;
+  const secondName = `${fixture}-preference-second`;
+  const first = await createAddress(cookie, {
+    fullName: firstName, streetAddress: "Testgatan 31", phoneNumber: "0701234567",
+  });
+
+  async function checkoutInput(name = "streetAddress") {
+    const response = await fetch(new URL("/checkout", baseUrl), { headers: { Cookie: cookie } });
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    return html.match(/<input[^>]*>/g)?.find((input) => input.includes(`name="${name}"`));
+  }
+
+  async function checkedAddress(name: string) {
+    const html = await addressBook(cookie);
+    const card = html.match(/<li\b[^>]*>[\s\S]*?<\/li>/g)?.find((item) => item.includes(name));
+    expect(html).toContain(name);
+    expect(card).toBeDefined();
+    expect(card).toContain("Preferred address");
+    return /<input\b[^>]*\bchecked(?:=""|(?=\s|\/?>))/.test(card!);
+  }
+
+  expect((await setPreferred(first, cookie, true)).status).toBe(200);
+  expect(await checkedAddress(firstName)).toBe(true);
+  const second = await createAddress(cookie, { fullName: secondName, streetAddress: "Testgatan 32" });
+  expect(await checkoutInput()).toContain('value="Testgatan 31"');
+  expect(await checkoutInput("phoneNumber")).toContain('value="0701234567"');
+
+  const otherCookie = await signIn();
+  expect((await setPreferred(second, otherCookie, true)).status).toBe(404);
+  expect(await checkedAddress(firstName)).toBe(true);
+  expect(await checkedAddress(secondName)).toBe(false);
+
+  expect((await setPreferred(second, cookie, true)).status).toBe(200);
+  expect(await checkedAddress(firstName)).toBe(false);
+  expect(await checkedAddress(secondName)).toBe(true);
+  expect(await checkoutInput()).toContain('value="Testgatan 32"');
+
+  expect((await setPreferred(second, cookie, false)).status).toBe(200);
+  expect(await checkedAddress(secondName)).toBe(false);
+  expect(await checkoutInput()).toContain('value=""');
+
+  expect((await setPreferred(second, cookie, true)).status).toBe(200);
+  expect((await remove(second, cookie)).status).toBe(204);
+  expect(await checkoutInput()).toContain('value="Testgatan 31"');
+  expect((await remove(first, cookie)).status).toBe(204);
+  expect(await checkoutInput()).toContain('value=""');
+});
+
+test("A6 rejects edits and deletion by another signed-in shopper", async () => {
+  const otherCookie = await registerTestShopper(otherEmail);
   const ownerCookie = await signIn();
-  const otherCookie = await signIn(otherEmail, otherPassword);
   const name = `${fixture}-private`;
   const url = await createAddress(ownerCookie, { fullName: name });
   expect(await addressBook(otherCookie)).not.toContain(name);

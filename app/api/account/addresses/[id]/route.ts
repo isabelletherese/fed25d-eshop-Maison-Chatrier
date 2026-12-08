@@ -1,6 +1,6 @@
 import { readAddress } from "@/lib/address-input";
 import { sql } from "@/lib/db";
-import { uuidPattern } from "@/lib/order-details";
+import { deliveryCountryCode, uuidPattern } from "@/lib/order-details";
 import { getSignedInShopper } from "@/lib/supabase/session";
 
 type AddressRoute = { params: Promise<{ id: string }> };
@@ -14,6 +14,35 @@ export async function PATCH(request: Request, { params }: AddressRoute) {
   if (!uuidPattern.test(id)) return Response.json(unavailable, { status: 404 });
 
   const body = await request.json().catch(() => null);
+  if (body && Object.hasOwn(body, "isPreferred")) {
+    if (typeof body.isPreferred !== "boolean" || Object.keys(body).length !== 1) {
+      return Response.json({ error: "Send only the preferred address checkbox state." }, { status: 400 });
+    }
+    const isPreferred: boolean = body.isPreferred;
+    const updated = await sql.begin(async (transaction) => {
+      // Serialize preference changes from different tabs for the same shopper.
+      await transaction`select pg_advisory_xact_lock(hashtext(${shopper.id}))`;
+      const [address] = await transaction<{ id: string }[]>`
+        select id from shipping_addresses
+        where id = ${id} and user_id = ${shopper.id} and country_code = ${deliveryCountryCode}
+        for update
+      `;
+      if (!address) return null;
+
+      if (isPreferred) {
+        await transaction`
+          update shipping_addresses set is_preferred = false
+          where user_id = ${shopper.id} and is_preferred and id <> ${id}
+        `;
+      }
+      await transaction`update shipping_addresses set is_preferred = ${isPreferred} where id = ${id}`;
+      return address;
+    });
+
+    if (!updated) return Response.json(unavailable, { status: 404 });
+    return Response.json({ id: updated.id, isPreferred });
+  }
+
   const { address, fieldErrors } = readAddress(body);
   if (Object.keys(fieldErrors).length) return Response.json({ fieldErrors }, { status: 400 });
 

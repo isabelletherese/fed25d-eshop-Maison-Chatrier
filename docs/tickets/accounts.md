@@ -366,3 +366,31 @@ Add Send again beside View order for a signed-in shopper’s own paid orders. An
 7. Completion remains open while the full suite has failures. The tests seed automatic-send outcomes. The real Stripe webhook and email delivery are covered by tickets 27 and 29.
 
 8. After the remaining Orders tickets are complete, sign in as a test shopper and place an order through Stripe test checkout. After Stripe confirms the payment, verify that the order has payment status `paid` and that **My orders** shows **Send again** beside **View order**. Once the one-minute wait after the automatic email has passed, click **Send again** and check that the confirmation goes to the email address saved on the order.
+
+## 31: Choose a preferred shipping address in Address book
+
+**Owner:** Accounts   **User stories:** A9   **Blocked by:** 25, 30
+
+### What to build
+
+Put a preference checkbox on each saved Swedish address card. Let the signed-in shopper choose one preferred address or clear the preference. Use the preferred address to prefill the next checkout.
+
+### Acceptance criteria
+
+- [ ] Open **Address book** and see a **Preferred address** checkbox on each saved Swedish address card. Check one and reload the page. That address is still checked.
+- [ ] Check another address. It becomes preferred, the previous checkbox clears, and both addresses stay in the address book. Uncheck the preferred address to clear the preference.
+- [ ] Open checkout with multiple Swedish addresses and see the preferred address prefilled and editable. Clear the preference or delete the preferred address and reopen checkout. When exactly one Swedish address remains, checkout prefills it. With zero or multiple addresses and no preference, the shipping address starts blank.
+- [ ] Request a preference change for an address belonging to another shopper. The API returns 404 and the saved preference stays the same.
+
+### Done when
+
+- [ ] **Vitest against the dev server.** Use the address handler with test-created addresses to check choosing, switching, clearing, and rejection of a change to another shopper’s address. Fetch Address book and checkout to verify persistence and prefilling. Remove the fixtures in `afterAll`.
+- [ ] **Manual verification.** Check the checkbox on desktop and mobile within the existing Address book layout. Verify that only one address is checked at a time, that reload preserves the choice, and that checkout updates after the choice is cleared or the address is deleted. Compare the account and checkout layouts with the reference mockups and document the new control.
+- [ ] Observe an integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and the browser check steps.
+
+### Verification
+
+- The A9 test initially received HTTP 400 for a preference update. It passes after the change. All five address-book integration tests pass.
+- Chrome verified the checkbox, switching, reload, clearing, and checkout prefill at 1440 px and 390 px. Deleting the preferred address restored the single-address fallback. The checkbox is a new control on the existing address cards. Checkout uses the existing shipping fields for the prefilled values.
+- `npm test`: 36 passed, 9 failed, 5 skipped. The failures were in product availability, registration, email change, and order resend. `npm run build`, `npm run lint`, and `npx --no-install tsc --noEmit` passed.
+- Apply `db/31-preferred-shipping-address.sql` before deploying this change to an existing database. The migration was applied to the configured dev and test database.

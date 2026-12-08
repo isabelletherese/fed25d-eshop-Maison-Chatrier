@@ -9,6 +9,7 @@ import AddressCard from "./AddressCard";
 
 type ShippingAddress = {
   id: string;
+  is_preferred: boolean;
   full_name: string;
   street_address: string;
   postcode: string | null;
@@ -32,7 +33,7 @@ async function AddressBook() {
   if (!shopper) redirect("/sign-in");
 
   const addresses = await sql<ShippingAddress[]>`
-    select id, full_name, street_address, postcode, city, phone_number, region
+    select id, full_name, street_address, postcode, city, phone_number, region, is_preferred
     from shipping_addresses
     where user_id = ${shopper.id} and country_code = ${deliveryCountryCode}
     order by created_at desc, id desc
@@ -53,7 +54,7 @@ async function AddressBook() {
                   ? `${address.postcode.slice(0, 3)} ${address.postcode.slice(3)}`
                   : address.postcode;
                 return (
-                  <AddressCard key={address.id} addressId={address.id} address={{
+                  <AddressCard key={address.id} addressId={address.id} isPreferred={address.is_preferred} address={{
                     fullName: address.full_name,
                     streetAddress: address.street_address,
                     postcode: postcode ?? "",

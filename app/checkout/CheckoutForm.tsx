@@ -45,7 +45,13 @@ function validateField(field: HTMLInputElement) {
   return message;
 }
 
-export default function CheckoutForm({ children, accountEmail }: { children: ReactNode; accountEmail?: string }) {
+type CheckoutFormProps = {
+  children: ReactNode;
+  accountEmail?: string;
+  shipping?: Partial<Record<(typeof deliveryFields)[number]["name"] | "phoneNumber", string>>;
+};
+
+export default function CheckoutForm({ children, accountEmail, shipping }: CheckoutFormProps) {
   const router = useRouter();
   const [review, setReview] = useState<{ items: BagItem[]; quote: BagQuote } | null>(null);
   const [error, setError] = useState("");
@@ -217,7 +223,7 @@ export default function CheckoutForm({ children, accountEmail }: { children: Rea
             {deliveryFields.map(({ name, label, autoComplete }) => (
               <div key={name} className={name === "streetAddress" ? "sm:col-span-4" : name === "postcode" ? undefined : "sm:col-span-2"}>
                 <label htmlFor={name} className="block text-[0.625rem] uppercase">{label}</label>
-                <input {...validationAttributes(name, label)} name={name} autoComplete={autoComplete} required
+                <input {...validationAttributes(name, label)} name={name} autoComplete={autoComplete} defaultValue={shipping?.[name] ?? ""} required
                   pattern={name === "postcode" ? "[0-9]{3} ?[0-9]{2}" : undefined}
                   title={name === "postcode" ? "Enter a five-digit Swedish postcode." : undefined}
                   className={fieldClass} />
@@ -230,7 +236,7 @@ export default function CheckoutForm({ children, accountEmail }: { children: Rea
             </div>
             <div className="sm:col-span-4">
               <label htmlFor="phoneNumber" className="block text-[0.625rem] uppercase">Phone number <span className="normal-case text-stone-600">(optional)</span></label>
-              <input {...validationAttributes("phoneNumber", "Phone number")} name="phoneNumber" type="tel" autoComplete="tel"
+              <input {...validationAttributes("phoneNumber", "Phone number")} name="phoneNumber" type="tel" autoComplete="tel" defaultValue={shipping?.phoneNumber}
                 className={fieldClass} />
               {renderFieldError("phoneNumber")}
             </div>

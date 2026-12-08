@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { sql } from "@/lib/db";
+import { deliveryCountryCode } from "@/lib/order-details";
 import { getSignedInShopper } from "@/lib/supabase/session";
 import CheckoutForm from "./CheckoutForm";
 import "./checkout.css";
@@ -33,8 +35,34 @@ async function Checkout() {
   await connection();
   const shopper = await getSignedInShopper();
 
+  const addresses = shopper ? await sql<{
+    full_name: string;
+    street_address: string;
+    postcode: string;
+    city: string;
+    phone_number: string | null;
+    is_preferred: boolean;
+  }[]>`
+    select full_name, street_address, postcode, city, phone_number, is_preferred
+    from shipping_addresses
+    where user_id = ${shopper.id} and country_code = ${deliveryCountryCode}
+    order by is_preferred desc
+    limit 2
+  ` : [];
+  const [firstAddress] = addresses;
+  const address = firstAddress?.is_preferred || addresses.length === 1 ? firstAddress : undefined;
+  const [firstName, ...lastName] = address?.full_name.trim().split(/\s+/) ?? [];
+  const shipping = address && {
+    firstName,
+    lastName: lastName.join(" "),
+    streetAddress: address.street_address,
+    postcode: `${address.postcode.slice(0, 3)} ${address.postcode.slice(3)}`,
+    city: address.city,
+    phoneNumber: address.phone_number ?? "",
+  };
+
   return (
-    <CheckoutForm accountEmail={shopper?.email}>
+    <CheckoutForm accountEmail={shopper?.email} shipping={shipping}>
       <div className="lg:pt-1">
         <h1 className="font-serif text-5xl leading-none sm:text-6xl">Checkout</h1>
         <nav aria-label="Checkout sections" className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.625rem] uppercase">

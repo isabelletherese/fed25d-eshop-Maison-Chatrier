@@ -1,22 +1,43 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import AddressForm, { type AddressValues } from "./AddressForm";
 
 type AddressCardProps = {
   addressId: string;
+  isPreferred: boolean;
   address: AddressValues;
   children: ReactNode;
 };
 
-export default function AddressCard({ addressId, address, children }: AddressCardProps) {
+export default function AddressCard({ addressId, isPreferred, address, children }: AddressCardProps) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [updated, setUpdated] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
+
+  const [savingPreference, startPreferenceChange] = useTransition();
+  const [preferenceError, setPreferenceError] = useState("");
+
+  function changePreference(isPreferred: boolean) {
+    setPreferenceError("");
+    startPreferenceChange(async () => {
+      try {
+        const response = await fetch(`/api/account/addresses/${addressId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ isPreferred }),
+        });
+        if (!response.ok) throw new Error("Preference save failed");
+        router.refresh();
+      } catch {
+        setPreferenceError("Could not save your preference. Please try again.");
+      }
+    });
+  }
 
   async function deleteAddress() {
     setDeleting(true);
@@ -50,6 +71,17 @@ export default function AddressCard({ addressId, address, children }: AddressCar
         )}
       </div>
       {children}
+      <label className="mt-4 flex w-fit items-center gap-2">
+        <input
+          type="checkbox"
+          checked={isPreferred}
+          disabled={savingPreference}
+          onChange={(event) => changePreference(event.target.checked)}
+          className="size-4 accent-ink"
+        />
+        Preferred address
+      </label>
+      {preferenceError && <p role="alert" className="mt-2 text-red-800">{preferenceError}</p>}
       {updated && <p role="status" className="mt-3">Address updated.</p>}
       {editing && (
         <div className="mt-5 border-t border-stone-300 pt-5">

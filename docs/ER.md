@@ -31,6 +31,7 @@ erDiagram
         text postcode
         text city
         text phone_number
+        boolean is_preferred
         timestamptz created_at
     }
 
@@ -115,6 +116,9 @@ erDiagram
 - Supabase Auth manages the current email and pending email change. The profile stores no email address.
 - Each saved shipping address belongs to one user. Only that user can view, update, or delete it.
 - A saved address requires a country or territory code and nonblank recipient name, street address, and city. Region and phone can be null. Swedish addresses require a five-digit postcode. Other addresses can store their local postcode format or a null postcode.
+- Stage 2 adds `shipping_addresses.is_preferred` with a default of false. Only Swedish addresses can be preferred.
+- A partial unique index on user ID allows at most one preferred address per shopper. Switching the preference clears the previous choice and sets the new one in a single transaction.
+- Clearing the checkbox or deleting the preferred address leaves the shopper without a preferred address.
 - Saved addresses sort by creation time newest first. Editing an address preserves its creation time. Existing order delivery snapshots are independent of saved addresses.
 - Removing a user cascades to their profile, saved shipping addresses, and orders. Removing an order cascades to its items and email attempts.
 - Removing a product cascades to its sizes. A size referenced by an order item cannot be deleted.

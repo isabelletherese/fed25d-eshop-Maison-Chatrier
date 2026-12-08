@@ -286,13 +286,22 @@ As a signed-in shopper, I want to resend a confirmation from My orders, so that 
 - [ ] Submit from two tabs at once. One attempt starts and the other reports that a send is in progress. Try again within a minute of a successful send and see the remaining wait. The action is available only for the signed-in shopper's own paid orders.
 - [ ] If the send fails or its outcome is uncertain, see a message that explains the outcome and allows another attempt. Retrying an uncertain send within the provider's idempotency window resumes the same attempt.
 
+**A9. Choose a preferred shipping address**
+
+As a signed-in shopper, I want to choose a preferred saved address in **Address book**, so that checkout fills in the address I use most often.
+
+- [ ] Open **Address book** and see a **Preferred address** checkbox on each saved Swedish address card. Check one and reload the page. That address is still checked.
+- [ ] Check another address. It becomes preferred, the previous checkbox clears, and both addresses stay in the address book. Uncheck the preferred address to clear the preference.
+- [ ] Open checkout with multiple Swedish addresses and see the preferred address prefilled and editable. Clear the preference or delete the preferred address and reopen checkout. When exactly one Swedish address remains, checkout prefills it. With zero or multiple addresses and no preference, the shipping address starts blank.
+- [ ] Request a preference change for an address belonging to another shopper. The API returns 404 and the saved preference stays the same.
+
 **Orders**
 
 **O2. Pay for an order with a test card**
 As a guest or signed-in shopper, I want to review my bag and enter a Swedish delivery address, so that I can pay in the shop.
 
 - [ ] Checkout offers delivery within Sweden only. A request to `POST /api/orders` with a delivery country other than Sweden returns 400 and creates no order or payment session.
-- [ ] See current prices and the total in SEK, enter the required delivery details, and open Stripe Embedded Checkout. Guests enter a contact email. Signed-in shoppers see the account email and saved name and phone. Delivery fields are prefilled from the address book when exactly one saved Swedish address exists and remain editable.
+- [ ] See current prices and the total in SEK, enter the required delivery details, and open Stripe Embedded Checkout. Guests enter a contact email. Signed-in shoppers see the account email and saved name and phone. The preferred Swedish address is prefilled and remains editable. When there is no preferred address, checkout prefills the saved Swedish address if exactly one exists.
 - [ ] Open payment for the last available unit in one browser. In a second browser, the affected product and size cannot be purchased, and the bag stays intact.
 - [ ] Pay with a test card and open the confirmation. The order can show **Pending** while Stripe's payment event is being processed, then shows **Paid**. The successful checkout clears the bag.
 - [ ] Leave the payment flow and return to the bag with its selections intact. When the Stripe session expires, the order shows **Cancelled** and the reserved units become purchasable again.
@@ -310,6 +319,7 @@ Proposed route names and response codes for the agreed behavior.
 
 | Method | Route                           | Takes                                                                                                                | Who may call it                | Status codes                                                                                                                   |
 | ------ | ------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| PATCH | `/api/account/addresses/[id]` | Address ID and a preference-only request with the checked state | Signed-in shopper | 200 preference saved, 400 invalid input, 401 sign-in required, 404 address unavailable to shopper |
 | POST | `/api/orders` | Bag product-size IDs and quantities, checkout details, and guest contact email where applicable | Everyone | 201 pending order with payment session and confirmation URL, 400 invalid input, 409 insufficient stock, 503 payment service unavailable |
 | GET | `/api/collection` | Query, category, sort, and one-based page | Everyone | 200 matching page and pagination data, 400 invalid input, 503 search unavailable |
 | POST | `/api/stripe/webhook` | Raw Stripe event and Stripe signature | Stripe | 200 handled, 400 invalid signature, 500 order transaction failed |
@@ -325,7 +335,7 @@ Proposed route names and response codes for the agreed behavior.
 | Post-payment Algolia sync | Catalog | Orders | After the same commit, pass affected product and size IDs. Catalog reads current stock from Postgres and updates Algolia. A Resend failure leaves the Algolia attempt in place. Log provider failures and return 200. Catalog reruns the indexing script to reconcile any failed sync. |
 | Search and initial indexing | Catalog | Collection | Build one Algolia record per product UUID from Postgres with storefront fields, sort attributes, and stock per size. Configure the primary index and sort replicas by script. Rebuilding removes obsolete records. |
 | Order history and email eligibility | Orders and Accounts | Accounts | Orders supplies persisted payment status and order ownership. Accounts provides **Send again** for the shopper's own paid orders. An atomic per-order claim prevents concurrent sends. Use the saved success time for the minute limit and reuse the exact key and payload for uncertain attempts within Resend's 24-hour window. |
-| Checkout prefill and order snapshot | Accounts | Orders | Supply the signed-in shopper's saved name, phone, and eligible Swedish address. Checkout stores the submitted delivery details on the order. Address book edits leave existing order snapshots intact. |
+| Checkout prefill and order snapshot | Accounts | Orders | Supply the signed-in shopper's saved name, phone, and preferred Swedish address, or the only saved Swedish address when no preference exists. Checkout stores the submitted delivery details on the order. Address book edits leave existing order snapshots intact. |
 
 All provider calls use server-side adapters in `lib/integrations/`: `search.ts`, `payment.ts`, and `email.ts`. Call Resend through `fetch`. Set a timeout on each provider call, validate external inputs with Zod, and verify Stripe's webhook signature against the raw request body. Return 400 on signature failure and 500 on a failed order transaction so Stripe can retry. Duplicate deliveries that find an already-paid order return 200 without another stock deduction or provider call. Keep secrets server-only. Embedded Checkout uses Stripe's publishable test key.
 
@@ -342,9 +352,11 @@ Apply the existing Vitest and browser verification rules to the new behavior.
 - Test invalid webhook signatures, repeat and concurrent event deliveries, and a failed order transaction. Verify a successful payment gives one stock deduction, one automatic confirmation attempt, and the matching Algolia update. Verify separately that Resend or Algolia failure leaves the order paid, and that Algolia is still attempted after a Resend failure. Test Algolia search with an invalid key and a timeout, then rerun the indexing script to verify reconciliation.
 - Run the email integration tests through the app and a local Resend test server. Capture recipient, contents, paid total and idempotency key. Cover concurrent resends, the minute wait, another shopper's order, an unpaid order, and timeout followed by an identical retry. On Vercel, demonstrate one real confirmation email after a Stripe test-card payment. Use an account with the Resend account's address if no verified sending domain is available.
 
+- For A9, update the preference through the address handler and fetch Address book and checkout to verify persistence, switching, clearing, and prefill. Check that changing another shopper’s address returns 404. In the browser, verify the checkbox on desktop and mobile and check checkout after deleting the preferred address.
+
 ### Out of scope
 
-Live payments and fulfillment, shipping fees and delivery options, password reset, an address picker for multiple saved addresses, default addresses, custom address labels, wishlists, and an admin panel.
+Live payments and fulfillment, shipping fees and delivery options, password reset, an address picker for multiple saved addresses, saving an address from checkout, custom address labels, wishlists, and an admin panel.
 
 ### Open questions
 

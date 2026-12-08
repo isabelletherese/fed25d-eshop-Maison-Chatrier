@@ -43,6 +43,13 @@ create table if not exists public.shipping_addresses (
     check (country_code <> 'SE' or (postcode is not null and postcode ~ '^[0-9]{5}$'))
 );
 
+alter table public.shipping_addresses
+  add column if not exists is_preferred boolean not null default false
+  constraint shipping_addresses_preferred_swedish_check check (not is_preferred or country_code = 'SE');
+
+create unique index if not exists shipping_addresses_one_preferred_per_user
+  on public.shipping_addresses (user_id) where is_preferred;
+
 alter table public.shipping_addresses enable row level security;
 
 create table if not exists public.orders (
