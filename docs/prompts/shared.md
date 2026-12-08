@@ -356,6 +356,20 @@ The sandbox checkout showed **Paid** on the confirmation page and in order histo
 
 All eight order tests passed. The targeted test failed when the paid update was temporarily broken and passed after it was restored. Lint, typechecking, and build passed with a temporary Turbopack setting for the build. The full suite reported 44 passed, 5 failed, and 5 skipped.
 
+## Ticket 28
+
+> $implement ticket 28. do not commit or push when all is done. speak to me in swedish when asking questions, but keep documentation in english.
+
+**The answer**
+
+After a verified Stripe payment, the shop reads the current size stock from Postgres and updates the affected Algolia records. Replaying the payment leaves stock unchanged. If Algolia rejects the update, the order stays **Paid** and the webhook returns HTTP 200. The server logs the order ID, affected product IDs, and error type. Rebuilding the index restores the correct stock.
+
+**The changes**
+
+Stock sync and index rebuilds use the same lock per index. The sync updates only the size stock field on affected records. The rebuild skips resending search settings that already match.
+
+The regression test showed that size S dropped from 3 to 2 in Postgres while Algolia stayed at 3 before the sync was implemented. Both ticket tests later passed on their own and in the full suite. Chrome showed the test garment’s size selector, and direct comparisons confirmed matching stock after payment and after rebuilding the index following a rejected write. Lint and typechecking passed. The build passed with Webpack after Turbopack could not bind a local port. The full suite reported 41 passed, 11 failed, and 10 skipped, with an additional timeout during collection setup and teardown. The changes were left uncommitted and were not pushed.
+
 ## Ticket 30
 
 **The answer**
