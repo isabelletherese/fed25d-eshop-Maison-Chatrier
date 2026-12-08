@@ -59,6 +59,7 @@ erDiagram
         uuid user_id FK
         timestamptz placed_at
         text payment_status
+        text preferred_address_save_status
         text stripe_checkout_session_id UK
         timestamptz last_email_sent_at
         text full_name
@@ -118,6 +119,9 @@ erDiagram
 - A saved address requires a country or territory code and nonblank recipient name, street address, and city. Region and phone can be null. Swedish addresses require a five-digit postcode. Other addresses can store their local postcode format or a null postcode.
 - Stage 2 adds `shipping_addresses.is_preferred` with a default of false. Only Swedish addresses can be preferred.
 - A partial unique index on user ID allows at most one preferred address per shopper. Switching the preference clears the previous choice and sets the new one in a single transaction.
+- `orders.preferred_address_save_status` defaults to null for orders without a request, including existing orders and guest orders. A signed-in shopper's checked selection is stored as `pending`. On the first paid transition, the status becomes `saved` or `failed`. Unpaid and cancelled orders never apply the request.
+- Match only the order owner's Swedish saved addresses using the submitted recipient name, street, city, postcode, and phone. Trim the submitted text, compare Swedish postcodes as five digits without a space, and treat an empty phone as null. Reuse a matching entry without altering its saved details. A new entry uses the order's shipping snapshot, Sweden, and a null region.
+- A failed preferred-address update rolls back the address changes and records `failed` while preserving the paid transition. The order keeps its own shipping snapshot, and a repeated payment event leaves the address save outcome and preference intact.
 - The only saved Swedish address is treated as preferred. Adding a second Swedish address preserves the first as the stored preference. With two or more saved Swedish addresses, clearing the checkbox or deleting the preferred address can leave the shopper without a stored preference.
 - Saved addresses sort by creation time newest first. Editing an address preserves its creation time. Existing order delivery snapshots are independent of saved addresses.
 - Removing a user cascades to their profile, saved shipping addresses, and orders. Removing an order cascades to its items and email attempts.

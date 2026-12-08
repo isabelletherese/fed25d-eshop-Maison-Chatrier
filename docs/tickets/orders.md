@@ -298,3 +298,28 @@ Connect the agreed email handoff to Stripe and verify the complete flow with Cat
 - [ ] **Vitest against the dev server.** Run the normal checkout and webhook flow against the dev server with isolated fixtures and a local email test server. Check both guest and account recipient paths with distinct saved addresses, duplicate events, an invalid signature, and each provider outage. Verify one stock deduction and one email for each successful order.
 - [ ] **Manual verification.** Together on Vercel, make a purchase with a test card and compare the confirmation, Postgres, Algolia, and the received email. Without a verified sending domain, use a test shopper with the Resend account email. Verify Send again and the one-minute wait.
 - [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+## 33: Add account entry and preferred-address saving to checkout
+
+**Owner:** Orders **User stories:** O6, O7 **Blocked by:** 05, 10, 27, 31
+
+### What to build
+
+Show guests a shared account link in the Contact heading that opens the existing sign-in and registration flow. Let signed-in shoppers choose to save the shipping address they enter as their preferred address after payment. Coordinate the address update with Accounts using the preferred-address touchpoint in the PRD.
+
+### Acceptance criteria
+
+- [ ] Open checkout signed in and see **Save as my default shipping address** below **Phone number**, unchecked. Open checkout as a guest and verify the checkbox is absent.
+- [ ] Enter a new shipping address, check the box, and pay. Address book shows the new address as preferred, retains the previous address, and prefills the new preference on the next checkout.
+- [ ] Enter an existing saved address, check the box, and pay. The matching address becomes preferred without adding a duplicate.
+- [ ] Pay with the box unchecked using either a new or existing address. The order uses the submitted address and Address book keeps the same entries and preference. Leaving payment before it succeeds also keeps the entries and preference unchanged.
+- [ ] If saving the address fails after successful payment, see the paid order confirmation with a message that the default shipping address could not be updated. Address book keeps its previous entries and preference.
+- [ ] Open checkout as a guest and select **Sign in or create an account** in the Contact heading. The sign-in page offers **Create an account** and still allows existing shoppers to sign in. Guests can continue checkout directly.
+- [ ] Create an account, confirm the email, and sign in. Return to checkout with the same bag and the available account details prefilled. Checkout fields typed before opening the account link are cleared.
+- [ ] Try to sign in before confirming the email and see a prompt to confirm it first.
+
+### Done when
+
+- [ ] **Vitest against the dev server.** Fetch checkout to verify the guest link, its destination, and checkbox visibility for guests and signed-in shoppers. Use the existing auth routes to check the checkout return destination. Submit test orders through the order and Stripe webhook routes. Verify new and matching addresses, unchecked orders, expiration, repeated payment events, and the paid confirmation after an address save failure. Use isolated fixtures and clean up only test-created data.
+- [ ] **Manual verification.** Compare checkout with the mockup on desktop and mobile. Document the approved Contact link text and checkbox placement below Phone number. Complete checkout registration through email confirmation and verify the bag and account prefill on return. Check guest checkout and use a test card to verify saving a preferred address and prefilling it on the next checkout.
+- [ ] Verify every acceptance criterion by hand and in integration tests. Observe the integration tests fail with the covered behavior temporarily broken, restore it, and verify they pass. Record the output of `npm test`, `npm run build`, and `npm run lint` and include the manual check steps.

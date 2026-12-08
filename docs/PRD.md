@@ -244,8 +244,8 @@ Stage 2 adds paginated Algolia search, Stripe Embedded Checkout with test cards,
 | URL                         | What it shows                                                                                                | Who can see it               |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------- |
 | `/collection` | Paginated collection with name search, category filtering, and price and name sorting. The URL preserves the current view. | Everyone |
-| `/checkout` | Order review, Swedish delivery address form, and Stripe Embedded Checkout in test mode. | Everyone |
-| `/orders/[id]` | Private confirmation with the saved order details and current payment status. | Signed-in owner or guest with the order cookie |
+| `/checkout` | Order review, Swedish delivery address form, and Stripe Embedded Checkout in test mode. Guests see the shared account link. Signed-in shoppers can choose to save their shipping address as preferred. | Everyone |
+| `/orders/[id]` | Private confirmation with the saved order details, current payment status, and a message if the requested preferred-address update failed. | Signed-in owner or guest with the order cookie |
 | `/orders` | My orders, with purchases, statuses, and **Send again** on eligible orders. | Signed-in shoppers |
 
 ### User story additions
@@ -313,6 +313,24 @@ As a shopper who placed an order, I want to see its current payment status, so t
 - [ ] Open the confirmation and see the saved order number, line items and total in SEK alongside the current payment status. Reloading the page leaves the status unchanged.
 - [ ] Open another shopper's order or a guest order without its order-specific cookie and receive a 404 response. A guest can see the order in the browser that started checkout while the cookie is available.
 
+**O6. Save a preferred address from checkout**
+
+As a signed-in shopper, I want to save the shipping address I enter at checkout as my default, so that it is prefilled on my next order.
+
+- [ ] Open checkout signed in and see **Save as my default shipping address** below **Phone number**, unchecked. Open checkout as a guest and verify the checkbox is absent.
+- [ ] Enter a new shipping address, check the box, and pay. Address book shows the new address as preferred, retains the previous address, and prefills the new preference on the next checkout.
+- [ ] Enter an existing saved address, check the box, and pay. The matching address becomes preferred without adding a duplicate.
+- [ ] Pay with the box unchecked using either a new or existing address. The order uses the submitted address and Address book keeps the same entries and preference. Leaving payment before it succeeds also keeps the entries and preference unchanged.
+- [ ] If saving the address fails after successful payment, see the paid order confirmation with a message that the default shipping address could not be updated. Address book keeps its previous entries and preference.
+
+**O7. Show the account entry link at checkout**
+
+As a new shopper, I want to create an account from checkout, so that I can return to my bag and finish checking out with that account.
+
+- [ ] Open checkout as a guest and select **Sign in or create an account** in the Contact heading. The sign-in page offers **Create an account** and still allows existing shoppers to sign in. Guests can continue checkout directly.
+- [ ] Create an account, confirm the email, and sign in. Return to checkout with the same bag and the available account details prefilled. Checkout fields typed before opening the account link are cleared.
+- [ ] Try to sign in before confirming the email and see a prompt to confirm it first.
+
 ### API additions and changes
 
 Proposed route names and response codes for the agreed behavior.
@@ -320,7 +338,7 @@ Proposed route names and response codes for the agreed behavior.
 | Method | Route                           | Takes                                                                                                                | Who may call it                | Status codes                                                                                                                   |
 | ------ | ------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | PATCH | `/api/account/addresses/[id]` | Address ID and a preference-only request with the checked state | Signed-in shopper | 200 preference saved, 400 invalid input, 401 sign-in required, 404 address unavailable to shopper, 409 cannot clear the only saved Swedish address |
-| POST | `/api/orders` | Bag product-size IDs and quantities, checkout details, and guest contact email where applicable | Everyone | 201 pending order with payment session and confirmation URL, 400 invalid input, 409 insufficient stock, 503 payment service unavailable |
+| POST | `/api/orders` | Bag product-size IDs and quantities, checkout details, guest contact email where applicable, and optional preferred-address request for signed-in shoppers | Everyone | 201 pending order with payment session and confirmation URL, 400 invalid input, 409 insufficient stock, 503 payment service unavailable |
 | GET | `/api/collection` | Query, category, sort, and one-based page | Everyone | 200 matching page and pagination data, 400 invalid input, 503 search unavailable |
 | POST | `/api/stripe/webhook` | Raw Stripe event and Stripe signature | Stripe | 200 handled, 400 invalid signature, 500 order transaction failed |
 | POST | `/api/orders/[id]/resend` | Order ID | Signed-in owner of a paid order | 200 accepted by email service, 401 sign-in required, 404 order unavailable, 409 not eligible or send in progress, 429 wait before resending, 503 send failed or unconfirmed |
@@ -336,6 +354,8 @@ Proposed route names and response codes for the agreed behavior.
 | Search and initial indexing | Catalog | Collection | Build one Algolia record per product UUID from Postgres with storefront fields, sort attributes, and stock per size. Configure the primary index and sort replicas by script. Rebuilding removes obsolete records. |
 | Order history and email eligibility | Orders and Accounts | Accounts | Orders supplies persisted payment status and order ownership. Accounts provides **Send again** for the shopper's own paid orders. An atomic per-order claim prevents concurrent sends. Use the saved success time for the minute limit and reuse the exact key and payload for uncertain attempts within Resend's 24-hour window. |
 | Checkout prefill and order snapshot | Accounts | Orders | Supply the signed-in shopper's saved name, phone, and preferred Swedish address, or the only saved Swedish address when no preference exists. Checkout stores the submitted delivery details on the order. Address book edits leave existing order snapshots intact. |
+| Checkout account entry | Orders | Accounts | Orders places the shared link in the Contact heading. Accounts uses the existing sign-in, registration, and confirmation flow with `/checkout` as the return destination. |
+| Preferred address from checkout | Accounts | Orders | Orders records the signed-in shopper's selection with the pending order. On the first successful payment transition, Accounts uses the order owner's submitted shipping details to reuse or add the saved address and switch the preference atomically. Orders records the result for the confirmation page. A failed address update leaves payment paid and the address book unchanged. Repeat payment events do not apply the preference again. |
 
 All provider calls use server-side adapters in `lib/integrations/`: `search.ts`, `payment.ts`, and `email.ts`. Call Resend through `fetch`. Set a timeout on each provider call, validate external inputs with Zod, and verify Stripe's webhook signature against the raw request body. Return 400 on signature failure and 500 on a failed order transaction so Stripe can retry. Duplicate deliveries that find an already-paid order return 200 without another stock deduction or provider call. Keep secrets server-only. Embedded Checkout uses Stripe's publishable test key.
 
@@ -353,10 +373,12 @@ Apply the existing Vitest and browser verification rules to the new behavior.
 - Run the email integration tests through the app and a local Resend test server. Capture recipient, contents, paid total and idempotency key. Cover concurrent resends, the minute wait, another shopper's order, an unpaid order, and timeout followed by an identical retry. On Vercel, demonstrate one real confirmation email after a Stripe test-card payment. Use an account with the Resend account's address if no verified sending domain is available.
 
 - For A9, update the preference through the address handler and fetch Address book and checkout to verify persistence, switching, clearing, and prefill. Check that changing another shopper’s address returns 404. In the browser, verify the checkbox on desktop and mobile and check checkout after deleting the preferred address.
+- For O7, fetch guest checkout and follow the shared link into the existing sign-in and registration pages. Verify the return destination through the auth routes. In the browser, complete email confirmation and verify the return to checkout, bag retention, prefill, and continued guest checkout.
+- For O6, submit test orders through `POST /api/orders` and complete or expire payment through `POST /api/stripe/webhook`. Fetch Address book, checkout, and the order confirmation to verify new and existing addresses, unchecked and expired orders, repeat payment events, and the paid confirmation after an address save failure. Use test-created rows only. In the browser, compare desktop and mobile checkout with the mockup, checking the approved shared link and checkbox placement, then complete a payment and confirm the next checkout prefill.
 
 ### Out of scope
 
-Live payments and fulfillment, shipping fees and delivery options, password reset, an address picker for multiple saved addresses, saving an address from checkout, custom address labels, wishlists, and an admin panel.
+Live payments and fulfillment, shipping fees and delivery options, password reset, an address picker for multiple saved addresses, restoring checkout fields after authentication, custom address labels, wishlists, and an admin panel.
 
 ### Open questions
 
