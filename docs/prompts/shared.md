@@ -340,6 +340,22 @@ All six order tests passed, including the expiry test after restoring a delibera
 
 Review found that a reservation can remain pending if Stripe never creates a session and retries never resolve the outcome.
 
+## Ticket 27
+
+> $implement ticket 27
+
+**The answer**
+
+A verified Stripe payment marks the order **Paid** and deducts its reserved stock in one database transaction. The confirmation page reads the saved status. When the checkout returns to a paid order, it clears the bag. The shopper also sees **Paid** in order history.
+
+**The changes**
+
+Stripe can send the same payment notification more than once. The shop deducts stock and attempts to send the confirmation email only the first time. If the email fails, the order stays paid and the shop still tells Catalog which products and sizes changed. Ticket 28 uses that information to update stock in Algolia.
+
+The sandbox checkout showed **Paid** on the confirmation page and in order history, and cleared the bag. Replay returned HTTP 200 with the same stock and email attempt count. Local checkout requires the Stripe listener documented in the Orders ticket.
+
+All eight order tests passed. The targeted test failed when the paid update was temporarily broken and passed after it was restored. Lint, typechecking, and build passed with a temporary Turbopack setting for the build. The full suite reported 44 passed, 5 failed, and 5 skipped.
+
 ## Ticket 30
 
 **The answer**

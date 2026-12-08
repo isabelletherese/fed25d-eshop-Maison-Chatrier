@@ -132,10 +132,16 @@ async function openPayment(
   guestToken?: string,
 ) {
   const confirmationUrl = `/orders/${order.orderId}`;
+  const returnUrl = new URL(confirmationUrl, request.url);
+  // Next can normalize the local hostname to localhost. Keep the checkout browser's origin.
+  const host = request.headers.get("host");
+  if (process.env.NODE_ENV === "development" && host === `127.0.0.1:${returnUrl.port}`) {
+    returnUrl.hostname = "127.0.0.1";
+  }
   const result = await createPaymentSession({
     id: order.orderId,
     contactEmail: order.contactEmail,
-    returnUrl: new URL(confirmationUrl, request.url).href,
+    returnUrl: returnUrl.href,
     items: order.items,
     discountOre: order.discountOre,
   });

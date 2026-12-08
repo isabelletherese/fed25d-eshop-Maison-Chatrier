@@ -6,6 +6,7 @@ import { sql } from "@/lib/db";
 import { guestOrderCookieName, hashGuestOrderToken } from "@/lib/guest-order";
 import { paymentStatusLabel, sek, uuidPattern } from "@/lib/order-details";
 import { getSignedInShopper } from "@/lib/supabase/session";
+import CheckoutBag from "./CheckoutBag";
 
 export default function OrderPage({ params, searchParams }: PageProps<"/orders/[id]">) {
   return (
@@ -62,6 +63,11 @@ async function Confirmation({ params, searchParams }: PageProps<"/orders/[id]">)
       <h1 className="font-serif text-5xl">Order confirmation</h1>
       <p className="mt-4 break-all text-sm">Order number {id}</p>
       {paymentStatus && <p className="mt-2 text-sm">Payment status <strong>{paymentStatus}</strong></p>}
+      {!fromHistory && <CheckoutBag
+        confirmationUrl={`/orders/${id}`}
+        paymentStatus={items[0].payment_status}
+        purchasedItems={items.map(({ product_size_id, quantity }) => ({ productSizeId: product_size_id, quantity }))}
+      />}
       <ul className="mt-8 border-t border-stone-300">
         {items.map((item) => (
           <li key={item.product_size_id} className="flex flex-wrap justify-between gap-4 border-b border-stone-300 py-5">

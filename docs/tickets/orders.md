@@ -241,15 +241,43 @@ Verify the raw Stripe webhook signature. For a confirmed payment, use Catalog’
 
 ### Acceptance criteria
 
-- [ ] Pay a pending order and see Paid, one stock deduction, and the completed checkout clear its bag. A confirmation-page visit never writes payment status.
-- [ ] Repeated or concurrent signed payment events produce one paid transition, one stock deduction and one of each post-commit handoff.
-- [ ] An invalid signature returns 400. A failed payment transaction returns 500 and leaves the pending order and stock consistent for retry. A provider failure after commit is logged and the webhook returns 200.
+- [x] Pay a pending order and see Paid, one stock deduction, and the completed checkout clear its bag. A confirmation-page visit never writes payment status.
+- [x] Repeated or concurrent signed payment events produce one paid transition, one stock deduction and one of each post-commit handoff.
+- [x] An invalid signature returns 400. A failed payment transaction returns 500 and leaves the pending order and stock consistent for retry. A provider failure after commit is logged and the webhook returns 200.
 
 ### Done when
 
-- [ ] **Vitest against the dev server.** Send signed events to the normal handler with test adapters. Check invalid signatures, transaction rollback, concurrent duplicate deliveries, the exact post-commit IDs, and that email failure still reaches the stock adapter.
-- [ ] **Manual verification.** Pay with a Stripe test card and verify the status-only return, the bag, and the saved stock change. Resend the event and compare the results.
-- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+- [x] **Vitest against the dev server.** Send signed events to the normal handler with test adapters. Check invalid signatures, transaction rollback, concurrent duplicate deliveries, the exact post-commit IDs, and that email failure still reaches the stock adapter.
+- [x] **Manual verification.** Pay with a Stripe test card and verify the status-only return, the bag, and the saved stock change. Resend the event and compare the results.
+- [x] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+### Verification
+
+Use the same local test settings in the dev server and Vitest terminals. Keep the project's test webhook signing secret available to both through the existing environment configuration.
+
+```sh
+export STRIPE_TEST_PORT=43124 STOCK_SYNC_TEST_PORT=43125 TEST_RESEND_PORT=43123
+export RESEND_EMAIL_URL=http://127.0.0.1:43123 RESEND_API_KEY=test-resend-key
+export RESEND_FROM_EMAIL=receipts@example.com
+```
+
+Run `npm run dev` in the first terminal and `npm test -- tests/orders.test.ts` in the second. Use `npm test -- --maxWorkers=1` for the full suite so the webhook and resend tests can take turns using the local Resend port.
+
+For the browser check, restart the dev server with the real Stripe sandbox configuration. In another terminal, run the Stripe CLI against the same sandbox and keep it open during checkout. Set the server's `STRIPE_WEBHOOK_SECRET` to the signing secret from that listener.
+
+```sh
+stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired --forward-to http://localhost:3000/api/stripe/webhook
+```
+
+Add one unit to the bag, place the order, then pay using Stripe's test card. Confirm the listener shows HTTP 200, the return page shows **Paid**, the bag is empty, and stock has fallen by one. Replay the signed event and check that stock and automatic email attempts stay at the same counts. If Stripe shows a paid checkout and the app still says **Pending**, check the listener output before paying again. Starting the listener forwards new events. An already-paid checkout may need its original event replayed.
+
+- The new test first failed because the signed payment left the order **Pending**. The order suite then reported `Test Files 1 passed (1)` and `Tests 8 passed (8)`. It verified rollback when the paid update failed after deducting stock, and both test adapters independently observed the committed state.
+- In an isolated checkout, temporarily changing the webhook's database update from paid to pending made the targeted integration test fail at the **Paid** assertion. Restoring the original handler made the same test pass. The working-tree handler was never modified for this check.
+- A Stripe sandbox card payment in Chrome returned to the same origin. The return showed **Pending** and kept the bag before webhook delivery. A signed local event from the paid Stripe session changed the page to **Paid**, cleared the bag, and reduced the test size's stock from one to zero. Replaying the event returned 200 and stock remained zero.
+- In a separate manual checkout with the Stripe listener running, the shopper confirmed **Paid** on the confirmation page and in order history, with an empty bag. Replaying the paid event returned 200 and left stock and the automatic email attempt count unchanged. In integration testing, both provider failures were logged with the order ID and the webhook still returned 200.
+- The full `npm test -- --maxWorkers=1` run reported `Test Files 4 failed | 12 passed (16)` and `Tests 5 failed | 44 passed | 5 skipped (54)`. Failures were in registration, email change, and product availability. The collection index setup timed out.
+- `npm run lint` and TypeScript passed. `npm run build` reported `Compiled successfully` and generated 26 pages with a temporary Turbopack worker-thread override. The default build could not open the local worker port in this environment.
+- Chrome at 1440 px and 390 px was compared with the checkout mockup. The contact, address, delivery, payment and summary sections follow the existing checkout. On mobile the summary stacks below the form. Existing differences include Sweden and SEK, the Stripe embed in place of the mockup payment controls, the promo control, the delivery styling and the footer links. Ticket 27 adds no visible controls. Catalog's actual Algolia update belongs to ticket 28.
 
 ## 29: Verify the complete purchase on Vercel
 

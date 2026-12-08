@@ -157,6 +157,7 @@ export default function CheckoutForm({ children, accountEmail, shipping }: Check
       setError(result.error || "Could not place your order. Please try again.");
       return;
     }
+    localStorage.setItem(result.confirmationUrl, "checkout");
     setPayment({ clientSecret: result.clientSecret, confirmationUrl: result.confirmationUrl });
   }
 

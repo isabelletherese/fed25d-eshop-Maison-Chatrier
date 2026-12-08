@@ -16,6 +16,8 @@ let smallId: string;
 let mediumId: string;
 let rejectionId: string;
 let recoveryId: string;
+let webhookProductId: string;
+let webhookSizeId: string;
 const recoverySessions = new Map<string, string>();
 let cookie: string;
 const sessions: { id: string; payload: URLSearchParams }[] = [];
@@ -76,6 +78,19 @@ beforeAll(async () => {
     smallId = sizes.find(({ size }) => size === "S")!.id;
     mediumId = sizes.find(({ size }) => size === "M")!.id;
     rejectionId = sizes.find(({ size }) => size === "XS")!.id;
+    const [webhookSize] = await transaction<{ id: string; product_id: string }[]>`
+      with product as (
+        insert into products
+          (slug, name, category, color, fit_description, photo_paths, price_ore, collection_position)
+        values (${slug + "-webhook"}, ${slug}, 'tops', 'Ivory', 'Test fit', array['/catalog/shell.jpg'], 125000,
+          (select max(collection_position) + 1 from products))
+        returning id
+      )
+      insert into product_sizes (product_id, size, stock)
+      select id, 'S', 3 from product returning id, product_id
+    `;
+    webhookProductId = webhookSize.product_id;
+    webhookSizeId = webhookSize.id;
     recoveryId = sizes.find(({ size }) => size === "L")!.id;
   });
 });
@@ -87,7 +102,7 @@ afterAll(async () => {
     await sql`delete from orders where full_name = ${slug}`;
     await sql`delete from orders where full_name = ${fullName}`;
     await sql`delete from auth.users where email in (${foreignEmail}, ${prefillEmail})`;
-    await sql`delete from products where slug = ${slug}`;
+    await sql`delete from products where slug in (${slug}, ${slug + "-webhook"})`;
   } finally {
     await sql.end();
   }
@@ -243,11 +258,8 @@ test("O2 releases the last unit when Stripe rejects session setup", async () => 
 });
 
 
-function expireSession(orderId: string, sessionId: string, secret = process.env.STRIPE_WEBHOOK_SECRET!) {
-  const body = JSON.stringify({
-    type: "checkout.session.expired",
-    data: { object: { id: sessionId, status: "expired", metadata: { order_id: orderId } } },
-  });
+function sendStripeEvent(payload: object, secret = process.env.STRIPE_WEBHOOK_SECRET!) {
+  const body = JSON.stringify(payload);
   const timestamp = Math.floor(Date.now() / 1000);
   const signature = createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
   return fetch(new URL("/api/stripe/webhook", baseUrl), {
@@ -255,6 +267,100 @@ function expireSession(orderId: string, sessionId: string, secret = process.env.
     headers: { "Stripe-Signature": `t=${timestamp},v1=${signature}` },
     body,
   });
+}
+
+function expireSession(orderId: string, sessionId: string, secret?: string) {
+  return sendStripeEvent({
+    type: "checkout.session.expired",
+    data: { object: { id: sessionId, status: "expired", metadata: { order_id: orderId } } },
+  }, secret);
+}
+
+test("O2 commits a signed payment once after concurrent deliveries", async () => {
+  const emailPort = Number(process.env.TEST_RESEND_PORT || 43123);
+  const stockPort = Number(process.env.STOCK_SYNC_TEST_PORT);
+  expect(process.env.RESEND_EMAIL_URL).toBe(`http://127.0.0.1:${emailPort}`);
+  expect(stockPort, "Set STOCK_SYNC_TEST_PORT for Vitest and the dev server.").toBeGreaterThan(0);
+  const emailRequests: unknown[] = [];
+  const stockRequests: unknown[] = [];
+  const committedSnapshots: unknown[] = [];
+  const emailStub = captureRequests(emailRequests, committedSnapshots, 400);
+  const stockStub = captureRequests(stockRequests, committedSnapshots, 503);
+  emailStub.listen(emailPort, "127.0.0.1");
+  stockStub.listen(stockPort, "127.0.0.1");
+  try {
+    await Promise.all([once(emailStub, "listening"), once(stockStub, "listening")]);
+    await verifyPaidWebhook(emailRequests, stockRequests);
+    expect(committedSnapshots).toEqual([
+      [{ payment_status: "paid", stock: 2 }],
+      [{ payment_status: "paid", stock: 2 }],
+    ]);
+  } finally {
+    emailStub.closeAllConnections();
+    stockStub.closeAllConnections();
+    emailStub.close();
+    stockStub.close();
+  }
+});
+
+function captureRequests(requests: unknown[], committedSnapshots: unknown[], status: number) {
+  return createServer(async (request, response) => {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    requests.push(JSON.parse(Buffer.concat(chunks).toString()));
+    committedSnapshots.push(await sql`
+      select orders.payment_status, product_sizes.stock
+      from orders join order_items on order_items.order_id = orders.id
+      join product_sizes on product_sizes.id = order_items.product_size_id
+      where orders.contact_email = ${slug + "-webhook@example.com"}
+    `);
+    response.writeHead(status, { "Content-Type": "application/json" });
+    response.end("{}");
+  });
+}
+
+async function verifyPaidWebhook(emailRequests: unknown[], stockRequests: unknown[]) {
+  const checkout = await place([{ productSizeId: webhookSizeId, quantity: 1 }],
+    { ...address, contactEmail: `${slug}-webhook@example.com` }, "");
+  expect(checkout.status).toBe(201);
+  const { confirmationUrl } = await checkout.json();
+  const orderId = confirmationUrl.split("/").at(-1);
+  expect(sessions.at(-1)!.payload.get("return_url")).toBe(new URL(confirmationUrl, baseUrl).href);
+  const sessionId = sessions.at(-1)!.id;
+  const guestCookie = checkout.headers.get("set-cookie")!.split(";")[0];
+  const confirmation = () => fetch(new URL(confirmationUrl, baseUrl), { headers: { Cookie: guestCookie } })
+    .then((response) => response.text());
+  const event = {
+    type: "checkout.session.completed",
+    data: { object: { id: sessionId, payment_status: "paid", metadata: { order_id: orderId } } },
+  };
+
+  expect((await sendStripeEvent(event, "invalid-secret")).status).toBe(400);
+  expect(await confirmation()).toContain(">Pending<");
+
+  // Force the paid update to fail after stock deduction by claiming its unique session ID.
+  await sql.begin(async (transaction) => {
+    await transaction`update orders set stripe_checkout_session_id = null where id = ${orderId}`;
+    await transaction`
+      insert into orders (full_name, street_address, postcode, city, stripe_checkout_session_id)
+      values (${slug}, 'Testgatan 1', '111 22', 'Stockholm', ${sessionId})
+    `;
+  });
+  expect((await sendStripeEvent(event)).status).toBe(500);
+  expect(await confirmation()).toContain(">Pending<");
+  expect(await sql`select stock from product_sizes where id = ${webhookSizeId}`).toEqual([{ stock: 3 }]);
+  expect(emailRequests).toEqual([]);
+  expect(stockRequests).toEqual([]);
+  await sql`delete from orders where full_name = ${slug} and stripe_checkout_session_id = ${sessionId}`;
+
+  const responses = await Promise.all([sendStripeEvent(event), sendStripeEvent(event)]);
+  expect(responses.map(({ status }) => status)).toEqual([200, 200]);
+  expect((await sendStripeEvent(event)).status).toBe(200);
+  expect(await confirmation()).toContain(">Paid<");
+  expect(await sql`select stock from product_sizes where id = ${webhookSizeId}`).toEqual([{ stock: 2 }]);
+  expect(emailRequests).toEqual([expect.objectContaining({ to: `${slug}-webhook@example.com`,
+    subject: expect.stringContaining(orderId) })]);
+  expect(stockRequests).toEqual([{ orderId, sizes: [{ productId: webhookProductId, productSizeId: webhookSizeId }] }]);
 }
 
 test("O2 and O3 retry a timed-out session and restore availability only after signed expiry", async () => {
