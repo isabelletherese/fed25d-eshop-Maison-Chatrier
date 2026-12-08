@@ -367,6 +367,37 @@ Add Send again beside View order for a signed-in shopper’s own paid orders. An
 
 8. After the remaining Orders tickets are complete, sign in as a test shopper and place an order through Stripe test checkout. After Stripe confirms the payment, verify that the order has payment status `paid` and that **My orders** shows **Send again** beside **View order**. Once the one-minute wait after the automatic email has passed, click **Send again** and check that the confirmation goes to the email address saved on the order.
 
+## 30: Restrict shipping to Sweden
+
+**Owner:** Accounts **User stories:** O2, A6 **Blocked by:** nothing
+
+### What to build
+
+Allow guests and signed-in shoppers to place orders for delivery within Sweden. Show Sweden as the fixed delivery country at checkout and remove any worldwide shipping option or delivery claim shown in the storefront. Validate the delivery country before starting an order. Show Sweden as the fixed country when adding or editing a member address.
+
+### Acceptance criteria
+
+- [x] Checkout offers delivery within Sweden only. A request to `POST /api/orders` with a delivery country other than Sweden returns 400 and creates no order or payment session.
+- [x] The address book shows only Swedish addresses. Its add and edit forms show Sweden as the fixed country. The address API returns 400 for non-Swedish addresses.
+- [ ] With a valid Swedish delivery address, continue from checkout to payment as a guest or signed-in shopper.
+
+### Done when
+
+- [ ] **Vitest against the dev server.** Submit otherwise valid orders with Swedish and non-Swedish delivery countries through the existing order handler. Check that the Swedish order reaches payment and that the rejected request creates no order or payment session. Use isolated fixtures and clean them up in `afterAll`.
+- [ ] **Manual verification.** Compare checkout with the reference mockup on desktop and mobile, verify Sweden is the only delivery country, and continue to payment with a Swedish address. Document any approved visual deviations and elements deferred to other tickets.
+- [ ] Observe the integration test fail with the country restriction temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and the browser check steps.
+
+### Verification
+
+- The order integration test first received 201 for `FR`. After the change it received 400, with no order created and unchanged stock. A subsequent `SE` order succeeded. The order suite passed all four tests.
+- Chrome showed the fixed **Sweden** value beside the postcode on desktop and below it in the narrow layout. The approved visual difference from the mockup is the fixed country value in place of its France selector.
+- Stripe payment verification depends on ticket 24. The integration test exercises the current demo order flow.
+
+- The address-book tests first received 201 for a foreign create and 200 for a foreign edit. Both requests returned 400 after the fix. The tests also confirmed that a saved foreign fixture was hidden and that Swedish addresses could still be saved and edited.
+- Chrome confirmed the fixed Sweden field at 1440 px and 390 px in checkout and the address book’s Add address form. The checkout mockup uses France in that field. The account mockup shows the account overview, and the address book uses its existing form layout.
+- `npm test`: 35 passed, 9 failed, 5 skipped. All four order tests and all four address-book tests passed. The failures were in product availability, registration, email change, and order resend. `npm run build` and `npm run lint` exited successfully.
+
+
 ## 31: Choose a preferred shipping address in Address book
 
 **Owner:** Accounts   **User stories:** A9   **Blocked by:** 25, 30
@@ -377,16 +408,16 @@ Put a preference checkbox on each saved Swedish address card. Let the signed-in 
 
 ### Acceptance criteria
 
-- [ ] Open **Address book** and see a **Preferred address** checkbox on each saved Swedish address card. Check one and reload the page. That address is still checked.
-- [ ] Check another address. It becomes preferred, the previous checkbox clears, and both addresses stay in the address book. Uncheck the preferred address to clear the preference.
-- [ ] Open checkout with multiple Swedish addresses and see the preferred address prefilled and editable. Clear the preference or delete the preferred address and reopen checkout. When exactly one Swedish address remains, checkout prefills it. With zero or multiple addresses and no preference, the shipping address starts blank.
-- [ ] Request a preference change for an address belonging to another shopper. The API returns 404 and the saved preference stays the same.
+- [x] With exactly one saved Swedish address, see its **Preferred address** checkbox checked and disabled. Add a second Swedish address and see the first remain checked with its checkbox enabled. Reload to verify the choice is saved.
+- [x] Check another address. It becomes preferred, the previous checkbox clears, and both addresses stay in the address book. With two or more addresses, uncheck the preferred address to clear the preference.
+- [x] Open checkout with multiple Swedish addresses and see the preferred address prefilled and editable. Clear the preference or delete the preferred address and reopen checkout. When exactly one Swedish address remains, checkout prefills it. With zero or multiple addresses and no preference, the shipping address starts blank.
+- [x] Request a preference change for an address belonging to another shopper. The API returns 404 and the saved preference stays the same.
 
 ### Done when
 
-- [ ] **Vitest against the dev server.** Use the address handler with test-created addresses to check choosing, switching, clearing, and rejection of a change to another shopper’s address. Fetch Address book and checkout to verify persistence and prefilling. Remove the fixtures in `afterAll`.
-- [ ] **Manual verification.** Check the checkbox on desktop and mobile within the existing Address book layout. Verify that only one address is checked at a time, that reload preserves the choice, and that checkout updates after the choice is cleared or the address is deleted. Compare the account and checkout layouts with the reference mockups and document the new control.
-- [ ] Observe an integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and the browser check steps.
+- [x] **Vitest against the dev server.** Use the address handler with test-created addresses to check choosing, switching, clearing, and rejection of a change to another shopper’s address. Fetch Address book and checkout to verify persistence and prefilling. Remove the fixtures in `afterAll`.
+- [x] **Manual verification.** Check the checkbox on desktop and mobile within the existing Address book layout. Verify that only one address is checked at a time, that reload preserves the choice, and that checkout updates after the choice is cleared or the address is deleted. Compare the account and checkout layouts with the reference mockups and document the new control.
+- [x] Observe an integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and the browser check steps.
 
 ### Verification
 
@@ -394,3 +425,4 @@ Put a preference checkbox on each saved Swedish address card. Let the signed-in 
 - Chrome verified the checkbox, switching, reload, clearing, and checkout prefill at 1440 px and 390 px. Deleting the preferred address restored the single-address fallback. The checkbox is a new control on the existing address cards. Checkout uses the existing shipping fields for the prefilled values.
 - `npm test`: 36 passed, 9 failed, 5 skipped. The failures were in product availability, registration, email change, and order resend. `npm run build`, `npm run lint`, and `npx --no-install tsc --noEmit` passed.
 - Apply `db/31-preferred-shipping-address.sql` before deploying this change to an existing database. The migration was applied to the configured dev and test database.
+- The single-address test first failed because the checkbox was unchecked. After the fix, the five address-book tests passed. Chrome verified that the only address stays checked and locked, adding a second enables the checkbox, and deleting back to one locks it again. The full-suite totals, build, and lint results above also apply to this follow-up.

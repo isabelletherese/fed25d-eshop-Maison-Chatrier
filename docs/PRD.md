@@ -290,10 +290,10 @@ As a signed-in shopper, I want to resend a confirmation from My orders, so that 
 
 As a signed-in shopper, I want to choose a preferred saved address in **Address book**, so that checkout fills in the address I use most often.
 
-- [ ] Open **Address book** and see a **Preferred address** checkbox on each saved Swedish address card. Check one and reload the page. That address is still checked.
-- [ ] Check another address. It becomes preferred, the previous checkbox clears, and both addresses stay in the address book. Uncheck the preferred address to clear the preference.
-- [ ] Open checkout with multiple Swedish addresses and see the preferred address prefilled and editable. Clear the preference or delete the preferred address and reopen checkout. When exactly one Swedish address remains, checkout prefills it. With zero or multiple addresses and no preference, the shipping address starts blank.
-- [ ] Request a preference change for an address belonging to another shopper. The API returns 404 and the saved preference stays the same.
+- [x] With exactly one saved Swedish address, see its **Preferred address** checkbox checked and disabled. Add a second Swedish address and see the first remain checked with its checkbox enabled. Reload to verify the choice is saved.
+- [x] Check another address. It becomes preferred, the previous checkbox clears, and both addresses stay in the address book. With two or more addresses, uncheck the preferred address to clear the preference.
+- [x] Open checkout with multiple Swedish addresses and see the preferred address prefilled and editable. Clear the preference or delete the preferred address and reopen checkout. When exactly one Swedish address remains, checkout prefills it. With zero or multiple addresses and no preference, the shipping address starts blank.
+- [x] Request a preference change for an address belonging to another shopper. The API returns 404 and the saved preference stays the same.
 
 **Orders**
 
@@ -319,7 +319,7 @@ Proposed route names and response codes for the agreed behavior.
 
 | Method | Route                           | Takes                                                                                                                | Who may call it                | Status codes                                                                                                                   |
 | ------ | ------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| PATCH | `/api/account/addresses/[id]` | Address ID and a preference-only request with the checked state | Signed-in shopper | 200 preference saved, 400 invalid input, 401 sign-in required, 404 address unavailable to shopper |
+| PATCH | `/api/account/addresses/[id]` | Address ID and a preference-only request with the checked state | Signed-in shopper | 200 preference saved, 400 invalid input, 401 sign-in required, 404 address unavailable to shopper, 409 cannot clear the only saved Swedish address |
 | POST | `/api/orders` | Bag product-size IDs and quantities, checkout details, and guest contact email where applicable | Everyone | 201 pending order with payment session and confirmation URL, 400 invalid input, 409 insufficient stock, 503 payment service unavailable |
 | GET | `/api/collection` | Query, category, sort, and one-based page | Everyone | 200 matching page and pagination data, 400 invalid input, 503 search unavailable |
 | POST | `/api/stripe/webhook` | Raw Stripe event and Stripe signature | Stripe | 200 handled, 400 invalid signature, 500 order transaction failed |

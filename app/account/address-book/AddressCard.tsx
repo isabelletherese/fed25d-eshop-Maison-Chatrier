@@ -7,11 +7,12 @@ import AddressForm, { type AddressValues } from "./AddressForm";
 type AddressCardProps = {
   addressId: string;
   isPreferred: boolean;
+  isOnlyAddress: boolean;
   address: AddressValues;
   children: ReactNode;
 };
 
-export default function AddressCard({ addressId, isPreferred, address, children }: AddressCardProps) {
+export default function AddressCard({ addressId, isPreferred, isOnlyAddress, address, children }: AddressCardProps) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -75,7 +76,7 @@ export default function AddressCard({ addressId, isPreferred, address, children 
         <input
           type="checkbox"
           checked={isPreferred}
-          disabled={savingPreference}
+          disabled={savingPreference || isOnlyAddress}
           onChange={(event) => changePreference(event.target.checked)}
           className="size-4 accent-ink"
         />

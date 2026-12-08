@@ -259,8 +259,8 @@ Allow guests and signed-in shoppers to place orders for delivery within Sweden. 
 
 ### Acceptance criteria
 
-- [ ] Checkout offers delivery within Sweden only. A request to `POST /api/orders` with a delivery country other than Sweden returns 400 and creates no order or payment session.
-- [ ] The address book shows only Swedish addresses. Its add and edit forms show Sweden as the fixed country. The address API returns 400 for non-Swedish addresses.
+- [x] Checkout offers delivery within Sweden only. A request to `POST /api/orders` with a delivery country other than Sweden returns 400 and creates no order or payment session.
+- [x] The address book shows only Swedish addresses. Its add and edit forms show Sweden as the fixed country. The address API returns 400 for non-Swedish addresses.
 - [ ] With a valid Swedish delivery address, continue from checkout to payment as a guest or signed-in shopper.
 
 ### Done when

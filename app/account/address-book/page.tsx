@@ -54,13 +54,18 @@ async function AddressBook() {
                   ? `${address.postcode.slice(0, 3)} ${address.postcode.slice(3)}`
                   : address.postcode;
                 return (
-                  <AddressCard key={address.id} addressId={address.id} isPreferred={address.is_preferred} address={{
-                    fullName: address.full_name,
-                    streetAddress: address.street_address,
-                    postcode: postcode ?? "",
-                    city: address.city,
-                    phoneNumber: address.phone_number ?? "",
-                  }}>
+                  <AddressCard
+                    key={address.id}
+                    addressId={address.id}
+                    isPreferred={addresses.length === 1 || address.is_preferred}
+                    isOnlyAddress={addresses.length === 1}
+                    address={{
+                      fullName: address.full_name,
+                      streetAddress: address.street_address,
+                      postcode: postcode ?? "",
+                      city: address.city,
+                      phoneNumber: address.phone_number ?? "",
+                    }}>
                     <p>{address.street_address}</p>
                     <p>{[postcode, address.city].filter(Boolean).join(" ")}</p>
                     {address.region && <p>{address.region}</p>}

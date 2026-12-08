@@ -292,3 +292,15 @@ Delete the function that gives you the option to choose adresses worldwide. Only
 Checkout and the member address book show Sweden as the fixed country. Both APIs reject foreign delivery addresses with HTTP 400. Existing foreign addresses are hidden from the address book and preserved in the database. The add and edit forms omit the optional state, province or region field, and editing an address preserves any previously saved region.
 
 Chrome checks confirmed the fixed country in checkout and the add-address form at desktop and mobile widths. All eight order and address-book tests passed. The full suite reported 35 passed, 9 failed, and 5 skipped. The four address-book tests, build, and lint passed again after removing the region field. Stripe payment verification is covered by ticket 24.
+
+## Ticket 31
+
+**The answer**
+
+Signed-in shoppers can choose a **Preferred address** in **Address book**. Checkout fills in that address and lets the shopper edit the delivery details.
+
+**Changes**
+
+With only one saved Swedish address, its checkbox is checked and disabled. Adding a second address keeps the first selected and enables the checkbox. Shoppers with multiple addresses can switch or clear the preference. Deleting back to one address locks the remaining choice again.
+
+Chrome verified the flow on desktop and mobile. All five address-book integration tests, build, and lint passed. The full suite reported 36 passed, 9 failed outside the address book, and 5 skipped.

@@ -230,37 +230,39 @@ test("A9 remembers the preferred address and fills it in at checkout", async () 
     return html.match(/<input[^>]*>/g)?.find((input) => input.includes(`name="${name}"`));
   }
 
-  async function checkedAddress(name: string) {
+  async function preferenceCheckbox(name: string) {
     const html = await addressBook(cookie);
-    const card = html.match(/<li\b[^>]*>[\s\S]*?<\/li>/g)?.find((item) => item.includes(name));
-    expect(html).toContain(name);
-    expect(card).toBeDefined();
+    const card = html.match(/<li[^>]*>[\s\S]*?<\/li>/g)?.find((item) => item.includes(name));
     expect(card).toContain("Preferred address");
-    return /<input\b[^>]*\bchecked(?:=""|(?=\s|\/?>))/.test(card!);
+    return card!.match(/<input[^>]*type="checkbox"[^>]*>/)?.[0] ?? "";
   }
 
-  expect((await setPreferred(first, cookie, true)).status).toBe(200);
-  expect(await checkedAddress(firstName)).toBe(true);
+  expect(await preferenceCheckbox(firstName)).toContain('checked=""');
+  expect(await preferenceCheckbox(firstName)).toContain('disabled=""');
+  expect((await setPreferred(first, cookie, false)).status).toBe(409);
   const second = await createAddress(cookie, { fullName: secondName, streetAddress: "Testgatan 32" });
+  expect(await preferenceCheckbox(firstName)).not.toContain('disabled=""');
   expect(await checkoutInput()).toContain('value="Testgatan 31"');
   expect(await checkoutInput("phoneNumber")).toContain('value="0701234567"');
 
   const otherCookie = await signIn();
   expect((await setPreferred(second, otherCookie, true)).status).toBe(404);
-  expect(await checkedAddress(firstName)).toBe(true);
-  expect(await checkedAddress(secondName)).toBe(false);
+  expect(await preferenceCheckbox(firstName)).toContain('checked=""');
+  expect(await preferenceCheckbox(secondName)).not.toContain('checked=""');
 
   expect((await setPreferred(second, cookie, true)).status).toBe(200);
-  expect(await checkedAddress(firstName)).toBe(false);
-  expect(await checkedAddress(secondName)).toBe(true);
+  expect(await preferenceCheckbox(firstName)).not.toContain('checked=""');
+  expect(await preferenceCheckbox(secondName)).toContain('checked=""');
   expect(await checkoutInput()).toContain('value="Testgatan 32"');
 
   expect((await setPreferred(second, cookie, false)).status).toBe(200);
-  expect(await checkedAddress(secondName)).toBe(false);
+  expect(await preferenceCheckbox(secondName)).not.toContain('checked=""');
   expect(await checkoutInput()).toContain('value=""');
 
   expect((await setPreferred(second, cookie, true)).status).toBe(200);
   expect((await remove(second, cookie)).status).toBe(204);
+  expect(await preferenceCheckbox(firstName)).toContain('checked=""');
+  expect(await preferenceCheckbox(firstName)).toContain('disabled=""');
   expect(await checkoutInput()).toContain('value="Testgatan 31"');
   expect((await remove(first, cookie)).status).toBe(204);
   expect(await checkoutInput()).toContain('value=""');

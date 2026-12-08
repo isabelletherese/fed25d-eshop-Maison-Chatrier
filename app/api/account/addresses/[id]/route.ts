@@ -19,7 +19,7 @@ export async function PATCH(request: Request, { params }: AddressRoute) {
       return Response.json({ error: "Send only the preferred address checkbox state." }, { status: 400 });
     }
     const isPreferred: boolean = body.isPreferred;
-    const updated = await sql.begin(async (transaction) => {
+    return sql.begin(async (transaction) => {
       // Serialize preference changes from different tabs for the same shopper.
       await transaction`select pg_advisory_xact_lock(hashtext(${shopper.id}))`;
       const [address] = await transaction<{ id: string }[]>`
@@ -27,7 +27,18 @@ export async function PATCH(request: Request, { params }: AddressRoute) {
         where id = ${id} and user_id = ${shopper.id} and country_code = ${deliveryCountryCode}
         for update
       `;
-      if (!address) return null;
+      if (!address) return Response.json(unavailable, { status: 404 });
+
+      if (!isPreferred) {
+        const [other] = await transaction`
+          select id from shipping_addresses
+          where user_id = ${shopper.id} and country_code = ${deliveryCountryCode} and id <> ${id}
+          limit 1
+        `;
+        if (!other) {
+          return Response.json({ error: "Your only saved address is preferred." }, { status: 409 });
+        }
+      }
 
       if (isPreferred) {
         await transaction`
@@ -36,11 +47,8 @@ export async function PATCH(request: Request, { params }: AddressRoute) {
         `;
       }
       await transaction`update shipping_addresses set is_preferred = ${isPreferred} where id = ${id}`;
-      return address;
+      return Response.json({ id: address.id, isPreferred });
     });
-
-    if (!updated) return Response.json(unavailable, { status: 404 });
-    return Response.json({ id: updated.id, isPreferred });
   }
 
   const { address, fieldErrors } = readAddress(body);
@@ -66,11 +74,15 @@ export async function DELETE(_request: Request, { params }: AddressRoute) {
   const { id } = await params;
   if (!uuidPattern.test(id)) return Response.json(unavailable, { status: 404 });
 
-  const [deleted] = await sql`
-    delete from shipping_addresses
-    where id = ${id} and user_id = ${shopper.id}
-    returning id
-  `;
+  const deleted = await sql.begin(async (transaction) => {
+    await transaction`select pg_advisory_xact_lock(hashtext(${shopper.id}))`;
+    const [address] = await transaction`
+      delete from shipping_addresses
+      where id = ${id} and user_id = ${shopper.id}
+      returning id
+    `;
+    return address;
+  });
 
   if (!deleted) return Response.json(unavailable, { status: 404 });
   return new Response(null, { status: 204 });
