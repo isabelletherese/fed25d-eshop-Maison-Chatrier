@@ -13,14 +13,28 @@ const searchSettings = {
   customRanking: ["asc(collection_position)"],
 };
 
+async function applySettings(
+  client: ReturnType<typeof algoliasearch>,
+  indexName: string,
+  indexSettings: typeof searchSettings & { ranking?: string[]; replicas?: string[] },
+) {
+  const current = await client.getSettings({ indexName }).catch((error: unknown) => {
+    if (error instanceof Error && "status" in error && (error.status === 403 || error.status === 404)) return null;
+    throw error;
+  });
+  if (current && Object.entries(indexSettings).every(([key, value]) => {
+    const saved = current[key as keyof typeof indexSettings];
+    return JSON.stringify(saved) === JSON.stringify(value);
+  })) return;
+
+  const { taskID } = await client.setSettings({ indexName, indexSettings });
+  await client.waitForTask({ indexName, taskID });
+}
+
 async function configureSortReplicas(client: ReturnType<typeof algoliasearch>, indexName: string) {
   await Promise.all(Object.entries(replicas).map(async ([suffix, ranking]) => {
     const replicaName = `${indexName}_${suffix}`;
-    const { taskID } = await client.setSettings({
-      indexName: replicaName,
-      indexSettings: { ...searchSettings, ranking: [ranking, "custom"] },
-    });
-    await client.waitForTask({ indexName: replicaName, taskID });
+    await applySettings(client, replicaName, { ...searchSettings, ranking: [ranking, "custom"] });
   }));
 }
 
@@ -86,11 +100,7 @@ async function indexProducts() {
         .sort((first, second) => nameOrder.compare(first.name, second.name))
         .map((product, index) => ({ ...product, name_position: index + 1 }));
       const replicaNames = Object.keys(replicas).map((suffix) => `${indexName}_${suffix}`);
-      const primary = await client.setSettings({
-        indexName,
-        indexSettings: { ...searchSettings, replicas: replicaNames },
-      });
-      await client.waitForTask({ indexName, taskID: primary.taskID });
+      await applySettings(client, indexName, { ...searchSettings, replicas: replicaNames });
       await configureSortReplicas(client, indexName);
 
       const recordIds = new Set(records.map(({ objectID }) => objectID));

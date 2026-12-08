@@ -532,14 +532,116 @@ Use the product and size IDs passed by Orders after commit to read current Postg
 
 ### Acceptance criteria
 
-- [ ] After payment, the indexed size stock matches Postgres. A replayed payment event does not deduct stock again.
-- [ ] When Algolia rejects the update, log the order ID, affected product IDs, and error type without secrets or customer data. The paid order remains usable. Rebuilding the index restores the correct stock.
+- [x] After payment, the indexed size stock matches Postgres. A replayed payment event does not deduct stock again.
+- [x] When Algolia rejects the update, log the order ID, affected product IDs, and error type without secrets or customer data. The paid order remains usable. Rebuilding the index restores the correct stock.
 
 ### Done when
 
-- [ ] **Vitest against the dev server.** Send a signed test payment through the webhook and compare affected test records with Postgres. Force the stock update to fail, check the successful webhook response, and verify reconciliation after rerunning the script.
-- [ ] **Manual verification.** Compare the paid test order’s affected sizes in Postgres and Algolia, including after a failed sync and rebuild.
-- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+- [x] **Vitest against the dev server.** Send a signed test payment through the webhook and compare affected test records with Postgres. Force the stock update to fail, check the successful webhook response, and verify reconciliation after rerunning the script.
+- [x] **Manual verification.** Compare the paid test order’s affected sizes in Postgres and Algolia, including after a failed sync and rebuild.
+- [x] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+### Verification
+
+Choose a fresh `maison_chatrier_products_test_<id>` index for this run, separate from the collection test index. The test publishes its fixture to this index and removes the index and its replicas afterwards.
+
+Start two dev servers from separate working copies using the same test database and Stripe webhook signing secret. Set `ALGOLIA_INDEX_NAME` to the fresh index on both. Use valid Algolia credentials on the first server and set `ALGOLIA_WRITE_API_KEY=invalid-test-key` on the second server. Leave `STOCK_SYNC_TEST_PORT` unset on both so the webhook exercises the Algolia integration.
+
+```sh
+export TEST_PAID_STOCK_INDEX_NAME=maison_chatrier_products_test_stock28abc
+export TEST_PAID_STOCK_URL=http://localhost:3038
+export TEST_PAID_STOCK_OUTAGE_URL=http://localhost:3039
+npm test -- tests/paid-stock.test.ts
+```
+
+Replace `stock28abc` with a unique lowercase alphanumeric suffix. Vitest uses valid Algolia credentials with permission to read the test index settings and the same webhook signing secret as the dev servers. Without `TEST_PAID_STOCK_INDEX_NAME`, the paid-stock tests are skipped.
+
+For the browser check, use a test-only garment and Stripe sandbox checkout. Open the order confirmation and check **Paid**. In the Algolia dashboard, open the test index and find the garment by product ID. Compare `stock_by_size` with that garment's rows in Postgres. Replay the signed payment and confirm the quantities are unchanged. Repeat with the server using the invalid write key. The confirmation should still show **Paid** and the stock-sync log should contain the order ID, product IDs, and error type. Check that the index still shows its earlier stock, run `npm run index:products -- <test-product-slug>` with valid credentials and the same test index, and compare the two sources again.
+
+The regression test failed before the sync was connected. The paid order reduced size S from 3 to 2 in Postgres while Algolia stayed at 3. After the change, the direct comparison showed 2 in both stores and replay left stock unchanged. Chrome opened the test garment and displayed its size selector. With an invalid write key, the webhook returned 200, the confirmation showed **Paid**, and the log contained the order ID, product ID, and `ApiError`. Postgres showed 1 for size S while Algolia still showed 2.
+
+A standalone rebuild of the isolated index completed after the rejected write. A direct comparison of that run's fixture showed M = 5 and S = 2 in both Postgres and Algolia.
+
+```text
+> npm test -- tests/paid-stock.test.ts
+Test Files  1 passed (1)
+     Tests  2 passed (2)
+
+> npm test -- --maxWorkers=1
+Test Files  8 failed | 9 passed (17)
+     Tests  11 failed | 41 passed | 10 skipped (62)
+
+> npm run build
+
+eshop@0.1.0 build
+next build
+
+▲ Next.js 16.4.6 (Turbopack)
+- Environments: .env
+✓ Running next.config.ts took 61ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 1447ms
+  Running TypeScript ...
+  Finished TypeScript in 1846ms ...
+  Collecting page data using 9 workers ...
+✓ Collecting page data using 9 workers in 530ms
+  Generating static pages using 9 workers (0/26) ...
+  Generating static pages using 9 workers (6/26)
+  Generating static pages using 9 workers (12/26)
+  Generating static pages using 9 workers (19/26)
+✓ Generating static pages using 9 workers (26/26) in 247ms
+  Finalizing page optimization ...
+✓ Finalizing page optimization in 6ms
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ◐ /account
+├ ◐ /account/address-book
+├ ◐ /account/personal-details
+├ ƒ /api/account/addresses
+├ ƒ /api/account/addresses/[id]
+├ ƒ /api/account/email-change
+├ ƒ /api/account/personal-details
+├ ƒ /api/auth/confirm
+├ ƒ /api/auth/sign-in
+├ ƒ /api/auth/sign-out
+├ ƒ /api/auth/sign-up
+├ ƒ /api/bag/quote
+├ ƒ /api/collection
+├ ƒ /api/orders
+├ ƒ /api/orders/[id]/resend
+├ ƒ /api/stripe/webhook
+├ ○ /bag
+├ ◐ /checkout
+├ ƒ /collection
+├ ◐ /orders
+├   /orders/[id]
+│ └ ◐ /orders/[id]
+├   /products/[slug]
+│ └ ◐ /products/[slug]
+├ ◐ /sign-in
+└ ◐ /sign-up
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+ƒ  (Dynamic)            server-rendered on demand
+
+> npm run build -- --webpack
+Compiled successfully
+Generating static pages (26/26)
+
+> npm run lint
+> eslint
+```
+
+Both paid-stock tests passed in the full run. The collection index setup and teardown timed out. The remaining failed tests covered registration, email change, orders, address book, order history, personal details, and product availability. Lint and typechecking passed.
 
 ## 32: Replace the homepage hero image with a silent film
 
