@@ -380,3 +380,17 @@ Signed-in shoppers can choose a **Preferred address** in **Address book**. Check
 With only one saved Swedish address, its checkbox is checked and disabled. Adding a second address keeps the first selected and enables the checkbox. Shoppers with multiple addresses can switch or clear the preference. Deleting back to one address locks the remaining choice again.
 
 Chrome verified the flow on desktop and mobile. All five address-book integration tests, build, and lint passed. The full suite reported 36 passed, 9 failed outside the address book, and 5 skipped.
+
+## Ticket 32
+
+> $implement ticket 32. the film should span the entirety of the page from left to right. plce the button explore the collection on top of the video, and remove the text currently on the left hand side of the hero-image
+
+**The answer**
+
+The homepage hero plays a full-width film on desktop and mobile. The film autoplays inline and loops, and the MP4 has no audio track. A keyboard-accessible control in the lower-right corner pauses and resumes playback. The square mobile crop is centered at 65% of the source frame width, measured from the left. The previous hero image serves as the poster and fallback and is shown when reduced motion is enabled.
+
+**The changes**
+
+When I approved the plan, I asked to keep **Explore the collection** on the left. It now sits over the film near the bottom and links to `/collection`. The previous hero heading and description were removed. A follow-up removed the circular background from the playback control and changed the collection link’s hover color to taupe.
+
+Chrome checks at desktop width and 440 px covered framing, playback, pause and resume, the collection link, and the fallback image when the film was unavailable. The slow-load poster and reduced-motion behavior still need manual verification. The homepage test failed with a deliberately broken film source, and all three homepage tests passed after restoration. Lint and typechecking passed. The production build passed with Webpack after Turbopack could not bind a local port. The full suite reported 34 passed, 8 failed, and 17 skipped.
