@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { BagItem } from "@/lib/bag";
 import { sql } from "@/lib/db";
 import { guestOrderCookieName, hashGuestOrderToken, makeGuestOrderToken } from "@/lib/guest-order";
-import { checkoutEmailPattern, deliveryFields, giftNoteLimit, uuidPattern } from "@/lib/order-details";
+import { checkoutEmailPattern, deliveryCountryCode, deliveryFields, giftNoteLimit, uuidPattern } from "@/lib/order-details";
 import { demoDiscountOre, demoPromoCode, isDemoPromoCode } from "@/lib/promo";
 import { getSignedInShopper } from "@/lib/supabase/session";
 
@@ -10,6 +10,9 @@ export async function POST(request: Request) {
   const shopper = await getSignedInShopper();
 
   const body = await request.json().catch(() => null);
+  if (body?.countryCode !== undefined && body.countryCode !== deliveryCountryCode) {
+    return Response.json({ error: "We only deliver within Sweden." }, { status: 400 });
+  }
   const fields: string[] = deliveryFields
     .filter(({ name }) => typeof body?.[name] !== "string" || !body[name].trim())
     .map(({ name }) => name);

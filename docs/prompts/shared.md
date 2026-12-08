@@ -279,3 +279,16 @@ We added Send again beside View order for orders with payment status paid. Click
 All six tests for ticket 23 passed. We checked the flow in two Chrome tabs on desktop and mobile using test orders. Lint and build passed, with a temporary Turbopack setting for the build. Nine tests outside ticket 23 still failed.
 
 Point 8 adds a check for when the remaining Orders tickets are complete. A payment through Stripe test checkout should set the order status to paid, show Send again, and let the shopper resend the email.
+
+## Ticket 30
+
+**The answer**
+
+Delete the function that gives you the option to choose adresses worldwide. Only shipping in Sweden will be possible.
+
+**Changes**
+
+
+Checkout and the member address book show Sweden as the fixed country. Both APIs reject foreign delivery addresses with HTTP 400. Existing foreign addresses are hidden from the address book and preserved in the database. The add and edit forms omit the optional state, province or region field, and editing an address preserves any previously saved region.
+
+Chrome checks confirmed the fixed country in checkout and the add-address form at desktop and mobile widths. All eight order and address-book tests passed. The full suite reported 35 passed, 9 failed, and 5 skipped. The four address-book tests, build, and lint passed again after removing the region field. Stripe payment verification is covered by ticket 24.

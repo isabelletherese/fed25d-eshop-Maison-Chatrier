@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { type BagItem, type BagQuote, bagStockMessage, readBag, readBagGift, readBagPromo, saveBag, saveBagPromo } from "@/lib/bag";
-import { checkoutEmailPattern, deliveryFields, giftNoteLimit, sek } from "@/lib/order-details";
+import { checkoutEmailPattern, deliveryCountryCode, deliveryFields, giftNoteLimit, sek } from "@/lib/order-details";
 import { demoDiscountOre, demoPromoCode, isDemoPromoCode } from "@/lib/promo";
 
 function passesCardChecksum(number: string) {
@@ -129,7 +129,10 @@ export default function CheckoutForm({ children, accountEmail }: { children: Rea
       const response = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...details, items: review.items, isGift, promoCode: promoApplied ? demoPromoCode : null }),
+        body: JSON.stringify({
+          ...details, countryCode: deliveryCountryCode, items: review.items, isGift,
+          promoCode: promoApplied ? demoPromoCode : null,
+        }),
       });
       const result = await response.json();
       if (response.status === 400 && result.fields) {

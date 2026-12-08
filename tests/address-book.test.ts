@@ -80,6 +80,7 @@ test("A6 validates saved shipping addresses and shows new addresses first", asyn
   const [existing] = await sql`
     select id from shipping_addresses
     where user_id = (select id from auth.users where email = ${process.env.TEST_USER_EMAIL!})
+    and country_code = 'SE'
     limit 1
   `;
   const initial = await addressBook(cookie);
@@ -119,43 +120,30 @@ test("A6 validates saved shipping addresses and shows new addresses first", asyn
   expect(html.indexOf(secondName)).toBeLessThan(html.indexOf(firstName));
   expect(html).toContain("123 45");
 
-  for (const address of [
-    { countryCode: "GB", postcode: "SW1A 1AA", region: "" },
-    { countryCode: "CA", postcode: "M5V 2T6", region: "Ontario" },
-    { countryCode: "HK", postcode: "", region: "" },
-  ]) {
-    const response = await post(endpoint, {
-      fullName: `${fixture}-${address.countryCode}`,
-      streetAddress: "Test Street 1",
-      city: "Test City",
-      ...address,
-    }, cookie);
-    expect(response.status).toBe(201);
-    const { id } = await response.json();
-    created.push(id);
-    const [row] = await sql`
-      select country_code, postcode, region from shipping_addresses where id = ${id}
-    `;
-    expect(row).toEqual({ country_code: address.countryCode, postcode: address.postcode || null, region: address.region || null });
-  }
+  const foreignName = `${fixture}-foreign`;
+  const foreign = await post(endpoint, { ...address, fullName: foreignName, countryCode: "GB" }, cookie);
+  if (foreign.ok) created.push((await foreign.json()).id);
+  expect(foreign.status).toBe(400);
+  expect((await foreign.json()).fieldErrors.countryCode).toBeTruthy();
+  expect(await sql`select id from shipping_addresses where full_name = ${foreignName}`).toHaveLength(0);
 
-  const invalidCountry = await post(endpoint, { ...address, countryCode: "ZZ" }, cookie);
-  expect(invalidCountry.status).toBe(400);
-  expect((await invalidCountry.json()).fieldErrors.countryCode).toBeTruthy();
-
-  const international = await addressBook(cookie);
-  expect(international).toContain("SW1A 1AA");
-  expect(international).toContain("United Kingdom");
-  expect(international).toContain("Ontario");
-  expect(international).toContain("Hong Kong");
-  expect(international).toContain("Sweden");
+  const [legacy] = await sql<{ id: string }[]>`
+    insert into shipping_addresses (user_id, full_name, street_address, postcode, city, country_code)
+    select id, ${foreignName}, 'Test Street 1', 'SW1A 1AA', 'London', 'GB'
+    from auth.users where email = ${process.env.TEST_USER_EMAIL!}
+    returning id
+  `;
+  created.push(legacy.id);
+  const updated = await addressBook(cookie);
+  expect(updated).toContain("Sweden");
+  expect(updated).not.toContain("United Kingdom");
+  expect(updated).not.toContain(foreignName);
 });
 
 test("A6 edits and deletes only saved addresses and preserves the order snapshot", async () => {
   const cookie = await signIn();
   const previous = await addressBook(cookie);
-  const swedish = await createAddress(cookie, { fullName: `${fixture}-swedish` });
-  const international = await createAddress(cookie, { fullName: `${fixture}-international`, countryCode: "GB", postcode: "SW1A 1AA" });
+  const swedish = await createAddress(cookie, { fullName: `${fixture}-swedish`, region: "Stockholm County" });
   const order = await sql.begin(async (transaction) => {
     const [order] = await transaction<{ id: string }[]>`
       insert into orders (user_id, full_name, street_address, postcode, city, placed_at)
@@ -177,24 +165,18 @@ test("A6 edits and deletes only saved addresses and preserves the order snapshot
 
   const updatedName = `${fixture}-updated`;
   expect((await edit(swedish, cookie, { fullName: updatedName, postcode: "54321" })).status).toBe(200);
-  expect((await edit(international, cookie, {
-    fullName: `${fixture}-international`, countryCode: "HK", postcode: "", region: "Hong Kong Island",
-  })).status).toBe(200);
+  const foreignEdit = await edit(swedish, cookie, { countryCode: "GB" });
+  expect(foreignEdit.status).toBe(400);
+  expect((await foreignEdit.json()).fieldErrors.countryCode).toBeTruthy();
 
   const updated = await addressBook(cookie);
   expect(updated).toContain(updatedName);
   expect(updated).toContain("543 21");
-  const internationalCard = updated.match(/<li\b[^>]*>[\s\S]*?<\/li>/g)
-    ?.find((card) => card.includes(`${fixture}-international`));
-  expect(internationalCard).toContain("Hong Kong Island");
-  expect(internationalCard).not.toContain("SW1A 1AA");
-  expect(updated.indexOf(`${fixture}-international`)).toBeLessThan(updated.indexOf(updatedName));
-
+  const [saved] = await sql`select region from shipping_addresses where id = ${swedish.pathname.split("/").at(-1)!}`;
+  expect(saved.region).toBe("Stockholm County");
   expect((await remove(swedish, cookie)).status).toBe(204);
-  expect((await remove(international, cookie)).status).toBe(204);
   const remaining = await addressBook(cookie);
   expect(remaining).not.toContain(updatedName);
-  expect(remaining).not.toContain(`${fixture}-international`);
   if (previous.includes("No saved addresses yet")) expect(remaining).toContain("No saved addresses yet");
   expect((await edit(swedish, cookie, {})).status).toBe(404);
   expect((await remove(swedish, cookie)).status).toBe(404);
