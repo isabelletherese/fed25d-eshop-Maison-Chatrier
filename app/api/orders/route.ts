@@ -1,113 +1,123 @@
 import { NextResponse } from "next/server";
-import type { BagItem } from "@/lib/bag";
+import { z } from "zod";
 import { sql } from "@/lib/db";
 import { guestOrderCookieName, hashGuestOrderToken, makeGuestOrderToken } from "@/lib/guest-order";
+import { createPaymentSession, type PaymentItem } from "@/lib/integrations/payment";
 import { checkoutEmailPattern, deliveryFields, giftNoteLimit, uuidPattern } from "@/lib/order-details";
+import { reserveStock } from "@/lib/product-stock";
 import { demoDiscountOre, demoPromoCode, isDemoPromoCode } from "@/lib/promo";
 import { getSignedInShopper } from "@/lib/supabase/session";
 
+const required = z.string().trim().min(1);
+const checkoutDetails = z.object({
+  firstName: required,
+  lastName: required,
+  streetAddress: required,
+  city: required,
+  postcode: required.regex(/^[0-9]{3} ?[0-9]{2}$/),
+  phoneNumber: z.string().trim().optional(),
+  isGift: z.boolean().optional(),
+  giftNote: z.string().trim().optional(),
+  promoCode: z.string().trim().nullish(),
+  items: z.array(z.object({
+    productSizeId: z.string().regex(uuidPattern).toLowerCase(),
+    quantity: z.int().positive(),
+  })).min(1),
+});
+const guestEmail = z.string().trim().regex(checkoutEmailPattern);
+
 export async function POST(request: Request) {
   const shopper = await getSignedInShopper();
-
   const body = await request.json().catch(() => null);
-  const fields: string[] = deliveryFields
-    .filter(({ name }) => typeof body?.[name] !== "string" || !body[name].trim())
-    .map(({ name }) => name);
-  const contactEmail = shopper?.email ?? (typeof body?.contactEmail === "string" ? body.contactEmail.trim() : "");
-  if (!shopper && !checkoutEmailPattern.test(contactEmail)) fields.unshift("contactEmail");
+  const parsed = checkoutDetails.safeParse(body);
+  const email = guestEmail.safeParse(body?.contactEmail);
+  const contactEmail = shopper?.email ?? (email.success ? email.data : null);
+
+  const fields: string[] = contactEmail ? [] : ["contactEmail"];
+  if (!parsed.success) {
+    for (const { name } of deliveryFields) {
+      if (!body || parsed.error.issues.some(({ path }) => path[0] === name)) fields.push(name);
+    }
+  }
   if (fields.length > 0) return Response.json({ fields }, { status: 400 });
+  if (!parsed.success || !contactEmail) return Response.json({ error: "Check your checkout details and bag." }, { status: 400 });
 
-  const isGift = body.isGift === true;
-  const giftNote = isGift && typeof body.giftNote === "string" ? body.giftNote.trim() : "";
-  if (giftNote.length > giftNoteLimit) return Response.json({ error: "The gift note is too long." }, { status: 400 });
+  const details = parsed.data;
+  const isGift = details.isGift ?? false;
+  const giftNote = isGift ? details.giftNote : undefined;
+  if (giftNote && giftNote.length > giftNoteLimit) return Response.json({ error: "The gift note is too long." }, { status: 400 });
 
-  const code = body.promoCode ?? "";
-  if (typeof code !== "string" || (code.trim() && !isDemoPromoCode(code))) {
+  if (details.promoCode && !isDemoPromoCode(details.promoCode)) {
     return Response.json({ error: "That promotional code is invalid." }, { status: 400 });
   }
-  const promoCode = isDemoPromoCode(code) ? demoPromoCode : null;
-  const phoneNumber = typeof body.phoneNumber === "string" ? body.phoneNumber.trim() || null : null;
-  const fullName = `${body.firstName.trim()} ${body.lastName.trim()}`;
+  const promoCode = isDemoPromoCode(details.promoCode ?? null) ? demoPromoCode : null;
+  const fullName = `${details.firstName} ${details.lastName}`;
   const guestToken = shopper ? undefined : makeGuestOrderToken();
 
-  const items: BagItem[] = body.items;
-  if (!Array.isArray(items) || items.length === 0 || items.some((item) =>
-    typeof item?.productSizeId !== "string" || !uuidPattern.test(item.productSizeId)
-    || !Number.isSafeInteger(item.quantity) || item.quantity < 1
-  )) {
-    return Response.json({ error: "Add an item to your bag before placing an order." }, { status: 400 });
-  }
-
   const quantities = new Map<string, number>();
-  for (const { productSizeId, quantity } of items) {
-    const id = productSizeId.toLowerCase();
-    quantities.set(id, (quantities.get(id) ?? 0) + quantity);
+  for (const { productSizeId, quantity } of details.items) {
+    quantities.set(productSizeId, (quantities.get(productSizeId) ?? 0) + quantity);
   }
 
   const result = await sql.begin(async (transaction) => {
-    const ids = [...quantities.keys()];
-    // Lock sizes in a consistent order so two checkouts can safely share stock.
-    const sizes = await transaction<{
-      id: string;
-      size: string;
-      stock: number;
-      name: string;
-      price_ore: number;
-    }[]>`
-      select product_sizes.id, product_sizes.size, product_sizes.stock, products.name, products.price_ore
-      from product_sizes
-      join products on products.id = product_sizes.product_id
-      where product_sizes.id in ${transaction(ids)}
-      order by product_sizes.id
-      for update of product_sizes
-    `;
-
-    if (sizes.length !== ids.length) {
-      return { status: 409, body: { error: "An item in your bag is no longer available." } };
-    }
-
-    const shortage = sizes.find((size) => size.stock < quantities.get(size.id)!);
-    if (shortage) {
-      return {
-        status: 409,
-        body: {
-          error: `There is not enough stock for ${shortage.name}, size ${shortage.size}.`,
-          productName: shortage.name,
-          size: shortage.size,
-        },
-      };
-    }
-
-    const subtotalOre = sizes.reduce((total, size) => total + size.price_ore * quantities.get(size.id)!, 0);
-    const discountOre = promoCode ? demoDiscountOre(subtotalOre) : 0;
     const [order] = await transaction<{ id: string }[]>`
-      insert into orders (user_id, full_name, street_address, postcode, city, phone_number, promo_code, discount_ore,
-        contact_email, guest_token_hash, is_gift, gift_note)
-      values (${shopper?.id ?? null}, ${fullName}, ${body.streetAddress.trim()},
-        ${body.postcode.trim()}, ${body.city.trim()}, ${phoneNumber}, ${promoCode}, ${discountOre},
-        ${contactEmail}, ${hashGuestOrderToken(guestToken)}, ${isGift}, ${giftNote || null})
+      insert into orders (user_id, full_name, street_address, postcode, city, phone_number, promo_code,
+        contact_email, guest_token_hash, is_gift, gift_note, payment_status)
+      values (${shopper?.id ?? null}, ${fullName}, ${details.streetAddress},
+        ${details.postcode}, ${details.city}, ${details.phoneNumber || null}, ${promoCode},
+        ${contactEmail}, ${hashGuestOrderToken(guestToken)}, ${isGift}, ${giftNote || null}, 'pending')
       returning id
     `;
-
-    for (const size of sizes) {
-      const quantity = quantities.get(size.id)!;
-      await transaction`
-        insert into order_items (order_id, product_size_id, product_name, size, unit_price_ore, quantity)
-        values (${order.id}, ${size.id}, ${size.name}, ${size.size}, ${size.price_ore}, ${quantity})
-      `;
-      await transaction`update product_sizes set stock = stock - ${quantity} where id = ${size.id}`;
+    const reservation = await reserveStock(transaction, order.id, quantities);
+    if (reservation.status !== "reserved") {
+      await transaction`delete from orders where id = ${order.id}`;
+      return reservation;
     }
 
-    return { status: 201, orderId: order.id, body: { confirmationUrl: `/orders/${order.id}` } };
+    const items = await transaction<PaymentItem[]>`
+      select product_name, size, unit_price_ore, quantity
+      from order_items where order_id = ${order.id} order by product_size_id
+    `;
+    const subtotal = items.reduce((total, item) => total + item.unit_price_ore * item.quantity, 0);
+    const discountOre = promoCode ? demoDiscountOre(subtotal) : 0;
+    if (discountOre) {
+      await transaction`update orders set discount_ore = ${discountOre} where id = ${order.id}`;
+    }
+    return { status: "reserved" as const, orderId: order.id, items, discountOre };
   });
 
-  const response = NextResponse.json(result.body, { status: result.status });
-  if (guestToken && result.orderId) {
+  if (result.status === "missing") {
+    return Response.json({ error: "An item in your bag is no longer available." }, { status: 409 });
+  }
+  if (result.status === "shortage") {
+    const { name, size } = result.size;
+    return Response.json({
+      error: `There is not enough stock for ${name}, size ${size}.`,
+      productName: name,
+      size,
+    }, { status: 409 });
+  }
+
+  const confirmationUrl = `/orders/${result.orderId}`;
+  const session = await createPaymentSession({
+    id: result.orderId,
+    contactEmail,
+    returnUrl: new URL(confirmationUrl, request.url).href,
+    items: result.items,
+    discountOre: result.discountOre,
+  });
+  if (!session) {
+    return Response.json({ error: "Payment could not be opened. Your bag is still saved." }, { status: 503 });
+  }
+  await sql`update orders set stripe_checkout_session_id = ${session.id} where id = ${result.orderId}`;
+
+  const response = NextResponse.json({ confirmationUrl, clientSecret: session.client_secret }, { status: 201 });
+  if (guestToken) {
     response.cookies.set(guestOrderCookieName(result.orderId), guestToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      path: `/orders/${result.orderId}`,
+      path: confirmationUrl,
     });
   }
   return response;
