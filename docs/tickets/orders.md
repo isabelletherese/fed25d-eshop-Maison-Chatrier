@@ -157,15 +157,25 @@ Start Stripe Embedded Checkout using test keys and database prices. Save the pen
 
 ### Acceptance criteria
 
-- [ ] Guests and signed-in shoppers can start Stripe Embedded Checkout. The shop saves a pending order with the prices from Postgres and links it to the Stripe Checkout Session. The receipt shows the same prices. While payment is pending, the private order page shows **Pending**. Signed-in shoppers also see **Pending** for that order in **My orders**.
-- [ ] A guest order stores the checkout contact address. An account order stores the session account address, including when a different address is supplied in the request.
-- [ ] Two shoppers try to reserve the last unit. One gets a payment session and the other sees the affected product and size and retains the bag.
+- [x] Guests and signed-in shoppers can start Stripe Embedded Checkout. The shop saves a pending order with the prices from Postgres and links it to the Stripe Checkout Session. The receipt shows the same prices. While payment is pending, the private order page shows **Pending**. Signed-in shoppers also see **Pending** for that order in **My orders**.
+- [x] A guest order stores the contact email entered at checkout. A signed-in order stores the shopper’s account email, even if the request supplies a different email address.
+- [x] Two shoppers try to reserve the last unit. One gets a payment session and the other sees the affected product and size and retains the bag.
 
 ### Done when
 
 - [ ] **Vitest against the dev server.** Call the order handler with a controlled Stripe test adapter. Check database prices, both recipient paths with distinct test addresses and an overriding request value, and concurrent reservation of the last unit.
 - [ ] **Manual verification.** Start checkout as both customer types, check the test payment form and private pending view, and compete for the last unit from a second browser.
 - [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+
+### Verification notes
+
+- Apply `db/24-stripe-checkout-session.sql` to an existing database. The configured database already had the column and enforces unique Stripe session IDs.
+- For the controlled checkout tests, start the dev server with `STRIPE_TEST_PORT=43124 npm run dev`, then run `STRIPE_TEST_PORT=43124 npm test -- tests/orders.test.ts` in another terminal. All four passed. Temporarily changing the Pending label caused the guest confirmation test to fail, then the code was restored.
+- The full `npm test` run reported 36 passing, 8 failing, and 5 skipped tests. The remaining failures were in account and registration scenarios, and the collection setup hook timed out. Lint passed. The build compiled and generated 25 pages with a temporary Turbopack worker-thread setting.
+- Stripe's embedded form replaces the mockup's card fields and payment-method controls in the same payment section. Chrome rendered the real sandbox form and private Pending confirmation for a guest at desktop width and an account at mobile width. Chrome verified Pending in My orders. With the same last unit open in two browser profiles, the first shopper received a Stripe session and the second saw the affected product and size and retained the bag. The concurrent request test also passed in Vitest.
+- The sandbox sessions matched the SEK receipt totals from Postgres. The guest order stored the submitted email. The account order and Stripe session used the account email when checkout sent a different address.
+- To check by hand, start the dev server without `STRIPE_TEST_PORT`, add an item to the bag, and select **Continue to payment** as a guest and again while signed in. Open **View order status** and check **Pending**. Check **My orders** while signed in. For the last-unit check, open checkout with the same last unit in two browser profiles before continuing to payment. The second shopper should see the product and size and retain the bag.
 
 
 ## 25: Prefill checkout for signed-in shoppers

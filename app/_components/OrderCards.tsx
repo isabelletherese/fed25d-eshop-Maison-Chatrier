@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { sek } from "@/lib/order-details";
+import { paymentStatusLabel, sek } from "@/lib/order-details";
 import type { getShopperOrders } from "@/lib/shopper-orders";
 import ResendConfirmation from "./ResendConfirmation";
 
@@ -30,7 +30,10 @@ export default function OrderCards({
         const pieces = order.items.reduce((total, item) => total + item.quantity, 0);
         const totalOre = order.items.reduce((total, item) => total + item.quantity * item.unitPriceOre, 0)
           - order.discount_ore;
-        const status = orderStatus(order.placed_at, order.viewed_at.getTime());
+        const paymentStatus = paymentStatusLabel(order.payment_status);
+        const fulfillmentStatus = !paymentStatus || order.payment_status === "paid"
+          ? orderStatus(order.placed_at, order.viewed_at.getTime())
+          : null;
 
         const canResend = allowResend && order.payment_status === "paid";
         const href = `/orders/${order.id}?from=history`;
@@ -44,7 +47,10 @@ export default function OrderCards({
               <time className="text-stone-600" dateTime={order.placed_at.toISOString()}>
                 {orderDate.format(order.placed_at)}
               </time>
-              <span className="text-right text-[0.65rem] uppercase text-[#465e47] lg:text-left">{status}</span>
+              <div className="text-right text-[0.65rem] uppercase text-[#465e47] lg:text-left">
+                {paymentStatus && <span className="block" aria-label={`Payment status: ${paymentStatus}`}>{paymentStatus}</span>}
+                {fulfillmentStatus && <span className="block">{fulfillmentStatus}</span>}
+              </div>
               <span className="lg:text-right">{sek.format(totalOre / 100)}</span>
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-4">

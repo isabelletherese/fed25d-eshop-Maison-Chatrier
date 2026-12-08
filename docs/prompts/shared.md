@@ -280,6 +280,22 @@ All six tests for ticket 23 passed. We checked the flow in two Chrome tabs on de
 
 Point 8 adds a check for when the remaining Orders tickets are complete. A payment through Stripe test checkout should set the order status to paid, show Send again, and let the shopper resend the email.
 
+## Ticket 24
+
+> $implement ticket 24
+>
+> Approve the plan for Stripe Embedded Checkout in the checkout mockup’s payment section. Leave the changes uncommitted for review and verify the acceptance criteria in the Stripe sandbox.
+
+**The answer**
+
+Guests and signed-in shoppers can open Stripe Embedded Checkout. The shop saves a pending order with prices from Postgres, reserves the items, and links the order to a unique Stripe Checkout Session. The private receipt shows **Pending**, and signed-in shoppers see the same status in **My orders**.
+
+**The changes**
+
+Stripe’s form replaces the mockup’s simulated payment controls. After review, we clarified that the contact email criterion refers to the guest’s checkout email or the signed-in shopper’s account email. The shipping address is saved on the order. The bag stays intact while the order is pending. Ticket 27 handles the paid transition and clears the bag.
+
+All four checkout integration tests passed. A deliberate change to the **Pending** label caused the guest confirmation test to fail. Chrome checks covered both Stripe sandbox flows, the guest receipt link, and two shoppers competing for the last unit. The second shopper saw the affected product and size and kept the item in the bag. Lint passed, and the build passed with a temporary Turbopack worker-thread setting. The full suite reported 36 passing, eight failing, and five skipped tests.
+
 ## Ticket 30
 
 **The answer**

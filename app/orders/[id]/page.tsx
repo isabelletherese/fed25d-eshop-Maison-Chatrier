@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { sql } from "@/lib/db";
 import { guestOrderCookieName, hashGuestOrderToken } from "@/lib/guest-order";
-import { sek, uuidPattern } from "@/lib/order-details";
+import { paymentStatusLabel, sek, uuidPattern } from "@/lib/order-details";
 import { getSignedInShopper } from "@/lib/supabase/session";
 
 export default function OrderPage({ params, searchParams }: PageProps<"/orders/[id]">) {
@@ -33,9 +33,10 @@ async function Confirmation({ params, searchParams }: PageProps<"/orders/[id]">)
     promo_code: string | null;
     discount_ore: number;
     user_id: string | null;
+    payment_status: string | null;
   }[]>`
     select order_items.product_size_id, product_name, size, quantity, unit_price_ore,
-      orders.promo_code, orders.discount_ore, orders.user_id
+      orders.promo_code, orders.discount_ore, orders.user_id, orders.payment_status
     from order_items
     join orders on orders.id = order_items.order_id
     where orders.id = ${id}
@@ -47,6 +48,7 @@ async function Confirmation({ params, searchParams }: PageProps<"/orders/[id]">)
   const { from } = await searchParams;
   const fromHistory = from === "history" && items[0].user_id !== null;
   const { promo_code: promoCode, discount_ore: discountOre } = items[0];
+  const paymentStatus = paymentStatusLabel(items[0].payment_status);
   const totalOre = items.reduce((total, item) => total + item.quantity * item.unit_price_ore, 0) - discountOre;
 
   return (
@@ -59,6 +61,7 @@ async function Confirmation({ params, searchParams }: PageProps<"/orders/[id]">)
       </Link>
       <h1 className="font-serif text-5xl">Order confirmation</h1>
       <p className="mt-4 break-all text-sm">Order number {id}</p>
+      {paymentStatus && <p className="mt-2 text-sm">Payment status <strong>{paymentStatus}</strong></p>}
       <ul className="mt-8 border-t border-stone-300">
         {items.map((item) => (
           <li key={item.product_size_id} className="flex flex-wrap justify-between gap-4 border-b border-stone-300 py-5">

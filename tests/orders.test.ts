@@ -1,3 +1,5 @@
+import { once } from "node:events";
+import { createServer } from "node:http";
 import postgres from "postgres";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
@@ -11,8 +13,24 @@ let productId: string;
 let smallId: string;
 let mediumId: string;
 let cookie: string;
+const sessions: { id: string; payload: URLSearchParams }[] = [];
+const stripe = createServer(async (request, response) => {
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  const payload = new URLSearchParams(Buffer.concat(chunks).toString());
+  const id = `cs_test_${crypto.randomUUID()}`;
+  sessions.push({ id, payload });
+  response.writeHead(200, { "Content-Type": "application/json" });
+  response.end(JSON.stringify({ id, client_secret: `${id}_secret_test` }));
+});
 
 beforeAll(async () => {
+  if (!process.env.STRIPE_TEST_PORT) {
+    throw new Error("Set STRIPE_TEST_PORT to the same port for the dev server and Vitest.");
+  }
+  stripe.listen(Number(process.env.STRIPE_TEST_PORT), "127.0.0.1");
+  await once(stripe, "listening");
+
   const signIn = await fetch(new URL("/api/auth/sign-in", baseUrl), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -42,6 +60,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  stripe.closeAllConnections();
+  stripe.close();
   try {
     await sql`delete from orders where full_name = ${slug}`;
     await sql`delete from orders where full_name = ${fullName}`;
@@ -70,7 +90,7 @@ test("O2 lets a signed-out shopper open checkout and choose to sign in", async (
   expect(html).toContain("Already have an account?");
   expect(html).toContain('href="/sign-in?returnTo=/checkout"');
   expect(html).toContain('name="contactEmail"');
-  expect(html).toContain("Place order");
+  expect(html).toContain("Continue to payment");
 });
 
 test("O2 rejects missing delivery fields and leaves stock intact when a size runs short", async () => {
@@ -100,10 +120,22 @@ test("O2 and O3 save a guest gift order and limit confirmation to its browser", 
   expect(await foreignDelivery.json()).toEqual({ error: "We only deliver within Sweden." });
   expect(await sql`select id from orders where full_name = ${fullName}`).toHaveLength(0);
   expect(await sql`select stock from product_sizes where id = ${mediumId}`).toEqual([{ stock: 1 }]);
-  const response = await place([{ productSizeId: mediumId, quantity: 1 }],
-    { ...address, contactEmail, isGift: true, giftNote }, "");
+  const items = [{ productSizeId: mediumId, quantity: 1 }];
+  const count = sessions.length;
+  const [response, conflict] = (await Promise.all([
+    place(items, { ...address, contactEmail, isGift: true, giftNote }, ""),
+    place(items, { ...address, contactEmail, isGift: true, giftNote }, ""),
+  ])).sort((a, b) => a.status - b.status);
   expect(response.status).toBe(201);
-  const { confirmationUrl } = await response.json();
+  expect(conflict.status).toBe(409);
+  expect(await conflict.json()).toMatchObject({ productName: slug, size: "M" });
+  expect(sessions).toHaveLength(count + 1);
+  const session = sessions[count];
+  expect(session.payload.get("customer_email")).toBe(contactEmail);
+  expect(session.payload.get("ui_mode")).toBe("embedded");
+  expect(session.payload.get("line_items[0][price_data][unit_amount]")).toBe("125000");
+  const { confirmationUrl, clientSecret } = await response.json();
+  expect(clientSecret).toBe(`${session.id}_secret_test`);
   const guestCookie = response.headers.get("set-cookie");
   expect(guestCookie).toContain("HttpOnly");
   const url = new URL(confirmationUrl, baseUrl);
@@ -112,28 +144,36 @@ test("O2 and O3 save a guest gift order and limit confirmation to its browser", 
   const confirmation = await fetch(url, { headers: { Cookie: guestCookie!.split(";")[0] } });
   expect(confirmation.status).toBe(200);
   const confirmationHtml = await confirmation.text();
-  expect(confirmationHtml.includes("Order confirmation")).toBe(true);
+  expect(confirmationHtml).toContain("Order confirmation");
+  expect(confirmationHtml).toContain(">Pending<");
   expect(/<a\b[^>]*href="\/"[^>]*>Back to home<\/a>/.test(confirmationHtml)).toBe(true);
   expect(url.pathname).toMatch(/^\/orders\/[\da-f-]+$/);
   const id = url.pathname.slice("/orders/".length);
-  expect(await sql`select user_id, contact_email, is_gift, gift_note from orders where id = ${id}`)
-    .toMatchObject([{ user_id: null, contact_email: contactEmail, is_gift: true, gift_note: giftNote }]);
+  expect(await sql`select user_id, contact_email, is_gift, gift_note, payment_status, stripe_checkout_session_id from orders where id = ${id}`)
+    .toMatchObject([{ user_id: null, contact_email: contactEmail, is_gift: true, gift_note: giftNote, payment_status: "pending", stripe_checkout_session_id: session.id }]);
 });
 
-test("O2 and O3 place an order, decrement stock, and show a private price snapshot", async () => {
+test("O2 and O3 reserve stock and show a private price snapshot for an account order", async () => {
   const items = [{ productSizeId: smallId, quantity: 2 }];
   const invalid = await place(items, { ...address, promoCode: "INVALID" });
   expect(invalid.status).toBe(400);
 
   const phoneNumber = "+46 70 123 45 67";
-  const response = await place(items, { ...address, phoneNumber, promoCode: " maison10 " });
+  const response = await place(items, { ...address, contactEmail: foreignEmail, phoneNumber, promoCode: " maison10 " });
+  const session = sessions.at(-1)!;
   expect(response.status).toBe(201);
   const { confirmationUrl } = await response.json();
   expect(confirmationUrl).toMatch(/^\/orders\/[\da-f-]+$/);
   const id = confirmationUrl.split("/").at(-1);
-  expect(await sql`select full_name, phone_number, promo_code, discount_ore from orders where id = ${id}`)
-    .toMatchObject([{ full_name: fullName, phone_number: phoneNumber, promo_code: "MAISON10", discount_ore: 25000 }]);
-  expect(await sql`select stock from product_sizes where id = ${smallId}`).toMatchObject([{ stock: 1 }]);
+  expect(await sql`select full_name, phone_number, promo_code, discount_ore, contact_email, stripe_checkout_session_id from orders where id = ${id}`)
+    .toMatchObject([{ full_name: fullName, phone_number: phoneNumber, promo_code: "MAISON10", discount_ore: 25000, contact_email: process.env.TEST_USER_EMAIL, stripe_checkout_session_id: session.id }]);
+  expect(await sql`select stock from product_sizes where id = ${smallId}`).toMatchObject([{ stock: 3 }]);
+  expect(session.payload.get("customer_email")).toBe(process.env.TEST_USER_EMAIL);
+  expect(session.payload.get("line_items[0][price_data][unit_amount]")).toBe("112500");
+  expect(session.payload.get("line_items[0][quantity]")).toBe("2");
+  const history = await fetch(new URL("/orders", baseUrl), { headers: { Cookie: cookie } });
+  expect(history.status).toBe(200);
+  expect(await history.text()).toMatch(new RegExp(`View order ${id}.*?>Pending<`));
 
   await sql`update products set name = ${slug + "-renamed"}, price_ore = 200000 where id = ${productId}`;
   const confirmation = await fetch(new URL(confirmationUrl, baseUrl), { headers: { Cookie: cookie } });

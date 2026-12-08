@@ -11,3 +11,10 @@ export const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-
 export const checkoutEmailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const giftNoteLimit = 500;
 export const deliveryCountryCode = "SE";
+
+export function paymentStatusLabel(status: string | null) {
+  if (status === "pending") return "Pending";
+  if (status === "paid") return "Paid";
+  if (status === "cancelled") return "Cancelled";
+  return null;
+}
