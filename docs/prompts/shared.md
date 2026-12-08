@@ -230,8 +230,8 @@ The reservation test first failed when the quote returned one available unit for
 > Jag har en tom Algolia-applikation med Application ID, Search API Key
 > och Write API Key. Jag godkänner att du lägger till algoliasearch och zod.
 >
-> Använd maison_chatrier_products_dev för utveckling och föreslå isolerade
-> testindex med prefixet maison_chatrier_products_test_.
+> Använd maison*chatrier_products_dev för utveckling och föreslå isolerade
+> testindex med prefixet maison_chatrier_products_test*.
 >
 > Bekräfta variabelnamnen och vilka skrivbehörigheter indexeringsskriptet
 > behöver i planen. Jag fyller själv i värdena i .env. Läs inte .env.
@@ -378,7 +378,6 @@ Delete the function that gives you the option to choose adresses worldwide. Only
 
 **Changes**
 
-
 Checkout and the member address book show Sweden as the fixed country. Both APIs reject foreign delivery addresses with HTTP 400. Existing foreign addresses are hidden from the address book and preserved in the database. The add and edit forms omit the optional state, province or region field, and editing an address preserves any previously saved region.
 
 Chrome checks confirmed the fixed country in checkout and the add-address form at desktop and mobile widths. All eight order and address-book tests passed. The full suite reported 35 passed, 9 failed, and 5 skipped. The four address-book tests, build, and lint passed again after removing the region field. Stripe payment verification is covered by ticket 24.
@@ -405,7 +404,7 @@ The homepage hero plays a full-width film on desktop and mobile. The film autopl
 
 **The changes**
 
-When I approved the plan, I asked to keep **Explore the collection** on the left. It now sits over the film near the bottom and links to `/collection`. The previous hero heading and description were removed. A follow-up removed the circular background from the playback control and changed the collection link’s hover color to taupe.
+When I approved the plan, I asked to keep **Explore the collection** on the left. It now sits over the film near the bottom and links to `/collection`. The previous hero heading and description were removed. A made a follow-up and manually removed the circular background from the playback control and changed the collection link’s hover color to taupe.
 
 Chrome checks at desktop width and 440 px covered framing, playback, pause and resume, the collection link, and the fallback image when the film was unavailable. The slow-load poster and reduced-motion behavior still need manual verification. The homepage test failed with a deliberately broken film source, and all three homepage tests passed after restoration. Lint and typechecking passed. The production build passed with Webpack after Turbopack could not bind a local port. The full suite reported 34 passed, 8 failed, and 17 skipped.
 
