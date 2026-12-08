@@ -46,6 +46,8 @@ export default function CheckoutForm({ children, accountEmail, shipping }: Check
   const [promoError, setPromoError] = useState(false);
   const [isGift, setIsGift] = useState(false);
   const [payment, setPayment] = useState<{ clientSecret: string; confirmationUrl: string } | null>(null);
+  const [retryOrderId, setRetryOrderId] = useState<string | null>(null);
+  const editingDisabled = placing || Boolean(payment) || Boolean(retryOrderId);
   const quote = review?.quote;
   const hasShortage = quote?.lines.some((line) => line.quantity > line.stock) ?? false;
   const pieceCount = quote?.lines.reduce((count, item) => count + item.quantity, 0) ?? 0;
@@ -95,7 +97,7 @@ export default function CheckoutForm({ children, accountEmail, shipping }: Check
 
   async function placeOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!review || hasShortage || payment || placing) return;
+    if (!review || hasShortage || payment || placing || retryOrderId) return;
     const form = event.currentTarget;
     const fields = [...form.querySelectorAll<HTMLInputElement>("[data-validation-label]")];
     const errors = Object.fromEntries(fields.map((field) => [field.id, validateField(field)]));
@@ -115,13 +117,9 @@ export default function CheckoutForm({ children, accountEmail, shipping }: Check
     setPlacing(true);
 
     try {
-      const response = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...details, countryCode: deliveryCountryCode, items: review.items, isGift,
-          promoCode: promoApplied ? demoPromoCode : null,
-        }),
+      const response = await requestPayment({
+        ...details, countryCode: deliveryCountryCode, items: review.items, isGift,
+        promoCode: promoApplied ? demoPromoCode : null,
       });
       const result = await response.json();
       if (response.status === 400 && result.fields) {
@@ -135,13 +133,42 @@ export default function CheckoutForm({ children, accountEmail, shipping }: Check
         missing[0]?.focus();
         return;
       }
-      if (!response.ok) {
-        setError(result.error || "Could not place your order. Please try again.");
-        return;
-      }
-      setPayment({ clientSecret: result.clientSecret, confirmationUrl: result.confirmationUrl });
+      showPaymentResult(response, result);
     } catch {
       setError("Could not place your order. Please try again.");
+    } finally {
+      setPlacing(false);
+    }
+  }
+
+  function requestPayment(details: Record<string, unknown>) {
+    return fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(details),
+    });
+  }
+
+  function showPaymentResult(response: Response, result: {
+    error?: string; retryOrderId?: string; clientSecret: string; confirmationUrl: string;
+  }) {
+    setRetryOrderId(result.retryOrderId ?? null);
+    if (!response.ok) {
+      setError(result.error || "Could not place your order. Please try again.");
+      return;
+    }
+    setPayment({ clientSecret: result.clientSecret, confirmationUrl: result.confirmationUrl });
+  }
+
+  async function retryPayment() {
+    if (!retryOrderId || placing) return;
+    setPlacing(true);
+    setError("");
+    try {
+      const response = await requestPayment({ retryOrderId });
+      showPaymentResult(response, await response.json());
+    } catch {
+      setError("Could not retry payment. Please try again.");
     } finally {
       setPlacing(false);
     }
@@ -176,7 +203,7 @@ export default function CheckoutForm({ children, accountEmail, shipping }: Check
             setFieldErrors((previous) => ({ ...previous, [field.id]: message }));
           }
         }}>
-          <fieldset disabled={placing || Boolean(payment)}>
+          <fieldset disabled={editingDisabled}>
             <section id="checkout-details" className="scroll-mt-6">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <h2 className="font-serif text-[1.75rem] leading-tight">1. Contact</h2>
@@ -251,10 +278,11 @@ export default function CheckoutForm({ children, accountEmail, shipping }: Check
               <>
                 <p className="mt-4 text-xs text-stone-600">Use a Stripe test card to pay.</p>
                 {error && <p role="alert" className="mt-5 text-sm text-red-700">{error}</p>}
-                <button type="submit" disabled={placing || hasShortage || !quote?.lines.length}
+                <button type={retryOrderId ? "button" : "submit"} onClick={retryOrderId ? retryPayment : undefined}
+                  disabled={placing || (!retryOrderId && (hasShortage || !quote?.lines.length))}
                   className="mt-8 w-full cursor-pointer bg-[#191f20] px-4 py-[18px] text-[0.6875rem] uppercase text-white disabled:cursor-default disabled:opacity-50">
-                  {placing ? "Opening payment…" : "Continue to payment"}
-                  {!placing && pieceCount > 0 && <span> — {total} <span aria-hidden="true">→</span></span>}
+                  {placing ? "Opening payment…" : retryOrderId ? "Retry payment" : "Continue to payment"}
+                  {!placing && !retryOrderId && pieceCount > 0 && <span> — {total} <span aria-hidden="true">→</span></span>}
                 </button>
               </>
             )}
@@ -303,7 +331,7 @@ export default function CheckoutForm({ children, accountEmail, shipping }: Check
                   <dt className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     Discount ({demoPromoCode})
                     <button type="button" className="cursor-pointer text-xs underline underline-offset-2"
-                      disabled={placing || Boolean(payment)} aria-label={`Remove promotional code ${demoPromoCode}`} onClick={removePromo}>
+                      disabled={editingDisabled} aria-label={`Remove promotional code ${demoPromoCode}`} onClick={removePromo}>
                       Remove
                     </button>
                   </dt>
@@ -324,14 +352,14 @@ export default function CheckoutForm({ children, accountEmail, shipping }: Check
               <form className="mt-4" onSubmit={applyPromo}>
                 <label htmlFor="checkout-promo-code" className="sr-only">Promotional code</label>
                 <div className="flex gap-2">
-                  <input id="checkout-promo-code" name="code" placeholder="Enter code" disabled={placing || Boolean(payment)}
+                  <input id="checkout-promo-code" name="code" placeholder="Enter code" disabled={editingDisabled}
                     aria-invalid={promoError} aria-describedby={promoError ? "checkout-promo-error" : undefined}
                     onBlur={(event) => {
                       const code = event.currentTarget.value.trim();
                       setPromoError(Boolean(code) && !isDemoPromoCode(code));
                     }}
                     className="min-w-0 flex-1 border border-stone-400 bg-white px-3 py-2.5" />
-                  <button type="submit" disabled={placing || Boolean(payment)} className="cursor-pointer bg-[#191f20] px-4 py-2.5 text-white">Apply</button>
+                  <button type="submit" disabled={editingDisabled} className="cursor-pointer bg-[#191f20] px-4 py-2.5 text-white">Apply</button>
                 </div>
                 {promoError && <p id="checkout-promo-error" role="alert" className="mt-2 text-red-700">That promotional code is invalid.</p>}
               </form>

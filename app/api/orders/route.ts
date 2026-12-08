@@ -1,5 +1,7 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import type { ISql } from "postgres";
 import { sql } from "@/lib/db";
 import { guestOrderCookieName, hashGuestOrderToken, makeGuestOrderToken } from "@/lib/guest-order";
 import { createPaymentSession, type PaymentItem } from "@/lib/integrations/payment";
@@ -29,6 +31,21 @@ const guestEmail = z.string().trim().regex(checkoutEmailPattern);
 export async function POST(request: Request) {
   const shopper = await getSignedInShopper();
   const body = await request.json().catch(() => null);
+  if (typeof body?.retryOrderId === "string" && uuidPattern.test(body.retryOrderId)) {
+    const orderId = body.retryOrderId.toLowerCase();
+    const guestToken = (await cookies()).get(guestOrderCookieName(orderId))?.value;
+    const [order] = await sql<{ contact_email: string; discount_ore: number }[]>`
+      select contact_email, discount_ore from orders
+      where id = ${orderId} and payment_status = 'pending'
+        and placed_at > now() - interval '24 hours'
+        and (user_id = ${shopper?.id ?? null}
+          or (user_id is null and guest_token_hash = ${hashGuestOrderToken(guestToken)}))
+    `;
+    if (!order) return Response.json({ error: "This payment is no longer available. Return to your bag to start again." }, { status: 409 });
+
+    const items = await readPaymentItems(sql, orderId);
+    return openPayment(request, { orderId, contactEmail: order.contact_email, items, discountOre: order.discount_ore }, false);
+  }
   if (body?.countryCode !== undefined && body.countryCode !== deliveryCountryCode) {
     return Response.json({ error: "We only deliver within Sweden." }, { status: 400 });
   }
@@ -77,10 +94,7 @@ export async function POST(request: Request) {
       return reservation;
     }
 
-    const items = await transaction<PaymentItem[]>`
-      select product_name, size, unit_price_ore, quantity
-      from order_items where order_id = ${order.id} order by product_size_id
-    `;
+    const items = await readPaymentItems(transaction, order.id);
     const subtotal = items.reduce((total, item) => total + item.unit_price_ore * item.quantity, 0);
     const discountOre = promoCode ? demoDiscountOre(subtotal) : 0;
     if (discountOre) {
@@ -101,26 +115,62 @@ export async function POST(request: Request) {
     }, { status: 409 });
   }
 
-  const confirmationUrl = `/orders/${result.orderId}`;
-  const session = await createPaymentSession({
-    id: result.orderId,
-    contactEmail,
+  return openPayment(request, { ...result, contactEmail }, true, guestToken);
+}
+
+function readPaymentItems(query: ISql, orderId: string) {
+  return query<PaymentItem[]>`
+    select product_name, size, unit_price_ore, quantity
+    from order_items where order_id = ${orderId} order by product_size_id
+  `;
+}
+
+async function openPayment(
+  request: Request,
+  order: { orderId: string; contactEmail: string; items: PaymentItem[]; discountOre: number },
+  firstAttempt: boolean,
+  guestToken?: string,
+) {
+  const confirmationUrl = `/orders/${order.orderId}`;
+  const result = await createPaymentSession({
+    id: order.orderId,
+    contactEmail: order.contactEmail,
     returnUrl: new URL(confirmationUrl, request.url).href,
-    items: result.items,
-    discountOre: result.discountOre,
+    items: order.items,
+    discountOre: order.discountOre,
   });
-  if (!session) {
+
+  if (result.status === "rejected" && firstAttempt) {
+    await sql`
+      update orders set payment_status = 'cancelled'
+      where id = ${order.orderId} and payment_status = 'pending' and stripe_checkout_session_id is null
+    `;
     return Response.json({ error: "Payment could not be opened. Your bag is still saved." }, { status: 503 });
   }
-  await sql`update orders set stripe_checkout_session_id = ${session.id} where id = ${result.orderId}`;
 
-  const response = NextResponse.json({ confirmationUrl, clientSecret: session.client_secret }, { status: 201 });
+  let response: NextResponse;
+  if (result.status === "created") {
+    const [pending] = await sql`
+      update orders set stripe_checkout_session_id = ${result.session.id}
+      where id = ${order.orderId} and payment_status = 'pending'
+        and (stripe_checkout_session_id is null or stripe_checkout_session_id = ${result.session.id})
+      returning id
+    `;
+    if (!pending) return Response.json({ error: "This payment is no longer available. Return to your bag to start again." }, { status: 409 });
+    response = NextResponse.json({ confirmationUrl, clientSecret: result.session.client_secret }, { status: 201 });
+  } else {
+    response = NextResponse.json({
+      error: "Payment could not be confirmed. Retry payment to continue with the same order.",
+      retryOrderId: order.orderId,
+    }, { status: 503 });
+  }
+
   if (guestToken) {
-    response.cookies.set(guestOrderCookieName(result.orderId), guestToken, {
+    response.cookies.set(guestOrderCookieName(order.orderId), guestToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      path: confirmationUrl,
+      path: "/",
     });
   }
   return response;

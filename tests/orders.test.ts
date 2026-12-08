@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import postgres from "postgres";
@@ -12,13 +13,30 @@ const fullName = `${address.firstName} ${address.lastName}`;
 let productId: string;
 let smallId: string;
 let mediumId: string;
+let rejectionId: string;
+let recoveryId: string;
+const recoverySessions = new Map<string, string>();
 let cookie: string;
 const sessions: { id: string; payload: URLSearchParams }[] = [];
 const stripe = createServer(async (request, response) => {
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
   const payload = new URLSearchParams(Buffer.concat(chunks).toString());
-  const id = `cs_test_${crypto.randomUUID()}`;
+  if (payload.get("customer_email") === `${slug}-rejected@example.com`) {
+    response.writeHead(400, { "Content-Type": "application/json" });
+    response.end(JSON.stringify({ error: { type: "invalid_request_error" } }));
+    return;
+  }
+  let id = `cs_test_${crypto.randomUUID()}`;
+  if (payload.get("customer_email") === `${slug}-timeout@example.com`) {
+    const key = String(request.headers["idempotency-key"]);
+    const existing = recoverySessions.get(key);
+    if (!existing) {
+      recoverySessions.set(key, id);
+      return; // Stripe created the session, but the client never receives the response.
+    }
+    id = existing;
+  }
   sessions.push({ id, payload });
   response.writeHead(200, { "Content-Type": "application/json" });
   response.end(JSON.stringify({ id, client_secret: `${id}_secret_test` }));
@@ -51,11 +69,13 @@ beforeAll(async () => {
     productId = product.id;
     const sizes = await transaction<{ id: string; size: string }[]>`
       insert into product_sizes (product_id, size, stock)
-      values (${productId}, 'S', 3), (${productId}, 'M', 1)
+      values (${productId}, 'S', 3), (${productId}, 'M', 1), (${productId}, 'L', 1), (${productId}, 'XS', 1)
       returning id, size
     `;
     smallId = sizes.find(({ size }) => size === "S")!.id;
     mediumId = sizes.find(({ size }) => size === "M")!.id;
+    rejectionId = sizes.find(({ size }) => size === "XS")!.id;
+    recoveryId = sizes.find(({ size }) => size === "L")!.id;
   });
 });
 
@@ -108,7 +128,7 @@ test("O2 rejects missing delivery fields and leaves stock intact when a size run
   expect(await shortage.json()).toMatchObject({ productName: slug, size: "M" });
   expect(await sql`select id from orders where full_name = ${fullName}`).toHaveLength(0);
   expect(await sql`select size, stock from product_sizes where product_id = ${productId} order by size`)
-    .toMatchObject([{ size: "M", stock: 1 }, { size: "S", stock: 3 }]);
+    .toMatchObject([{ size: "L", stock: 1 }, { size: "M", stock: 1 }, { size: "S", stock: 3 }, { size: "XS", stock: 1 }]);
 });
 
 test("O2 and O3 save a guest gift order and limit confirmation to its browser", async () => {
@@ -202,4 +222,83 @@ test("O2 and O3 reserve stock and show a private price snapshot for an account o
   `;
   const privateOrder = await fetch(new URL(`/orders/${foreign.id}`, baseUrl), { headers: { Cookie: cookie } });
   expect(privateOrder.status).toBe(404);
+});
+
+
+test("O2 releases the last unit when Stripe rejects session setup", async () => {
+  const items = [{ productSizeId: rejectionId, quantity: 1 }];
+  const failed = await place(items, { ...address, contactEmail: `${slug}-rejected@example.com` }, "");
+  expect(failed.status).toBe(503);
+  expect(await failed.json()).toMatchObject({ error: expect.stringContaining("bag") });
+  expect(await sql`select payment_status from orders where contact_email = ${`${slug}-rejected@example.com`}`)
+    .toEqual([{ payment_status: "cancelled" }]);
+  const next = await place(items, { ...address, contactEmail: `${slug}-accepted@example.com` }, "");
+  expect(next.status).toBe(201);
+});
+
+
+function expireSession(orderId: string, sessionId: string, secret = process.env.STRIPE_WEBHOOK_SECRET!) {
+  const body = JSON.stringify({
+    type: "checkout.session.expired",
+    data: { object: { id: sessionId, status: "expired", metadata: { order_id: orderId } } },
+  });
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
+  return fetch(new URL("/api/stripe/webhook", baseUrl), {
+    method: "POST",
+    headers: { "Stripe-Signature": `t=${timestamp},v1=${signature}` },
+    body,
+  });
+}
+
+test("O2 and O3 retry a timed-out session and restore availability only after signed expiry", async () => {
+  const items = [{ productSizeId: recoveryId, quantity: 1 }];
+  const timedOut = await place(items, { ...address, contactEmail: `${slug}-timeout@example.com` }, "");
+  expect(timedOut.status).toBe(503);
+  const { retryOrderId } = await timedOut.json();
+  expect(retryOrderId).toBeTruthy();
+  const guestCookie = timedOut.headers.get("set-cookie")!.split(";")[0];
+
+  const quote = () => fetch(new URL("/api/bag/quote", baseUrl), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ items }),
+  }).then((response) => response.json());
+  expect(await quote()).toMatchObject({ lines: [{ stock: 0 }] });
+
+  const retry = (session: string) => fetch(new URL("/api/orders", baseUrl), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: session },
+    body: JSON.stringify({ retryOrderId }),
+  });
+  expect((await retry(cookie)).status).toBe(409);
+  const recovered = await retry(guestCookie);
+  expect(recovered.status).toBe(201);
+  expect([...recoverySessions.keys()]).toEqual([`checkout-${retryOrderId}`]);
+  const [sessionId] = recoverySessions.values();
+  const confirmationUrl = `/orders/${retryOrderId}`;
+  expect(await recovered.json()).toEqual({ confirmationUrl, clientSecret: `${sessionId}_secret_test` });
+
+  const confirmation = () => fetch(new URL(confirmationUrl, baseUrl), { headers: { Cookie: guestCookie } })
+    .then((response) => response.text());
+  expect((await expireSession(retryOrderId, sessionId, crypto.randomUUID())).status).toBe(400);
+  expect(await confirmation()).toContain(">Pending<");
+  expect(await quote()).toMatchObject({ lines: [{ stock: 0 }] });
+
+  expect((await expireSession(retryOrderId, sessionId)).status).toBe(200);
+  expect(await confirmation()).toContain(">Cancelled<");
+  expect(await quote()).toMatchObject({ lines: [{ stock: 1 }] });
+  expect(await sql`select stock from product_sizes where id = ${recoveryId}`).toEqual([{ stock: 1 }]);
+
+  const paid = await place(items, { ...address, contactEmail: `${slug}-paid@example.com` }, "");
+  expect(paid.status).toBe(201);
+  const paidOrder = await paid.json();
+  const paidId = paidOrder.confirmationUrl.split("/").at(-1);
+  const paidSession = sessions.at(-1)!;
+  await sql`update orders set payment_status = 'paid' where id = ${paidId} and full_name = ${fullName}`;
+  expect((await expireSession(paidId, paidSession.id)).status).toBe(200);
+  const paidConfirmation = await fetch(new URL(paidOrder.confirmationUrl, baseUrl), {
+    headers: { Cookie: paid.headers.get("set-cookie")!.split(";")[0] },
+  });
+  expect(await paidConfirmation.text()).toContain(">Paid<");
 });

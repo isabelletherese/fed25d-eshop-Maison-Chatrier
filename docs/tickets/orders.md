@@ -163,10 +163,9 @@ Start Stripe Embedded Checkout using test keys and database prices. Save the pen
 
 ### Done when
 
-- [ ] **Vitest against the dev server.** Call the order handler with a controlled Stripe test adapter. Check database prices, both recipient paths with distinct test addresses and an overriding request value, and concurrent reservation of the last unit.
-- [ ] **Manual verification.** Start checkout as both customer types, check the test payment form and private pending view, and compete for the last unit from a second browser.
-- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
-
+- [x] **Vitest against the dev server.** Call the order handler with a controlled Stripe test adapter. Check database prices, both recipient paths with distinct test addresses and an overriding request value, and concurrent reservation of the last unit.
+- [x] **Manual verification.** Start checkout as both customer types, check the test payment form and private pending view, and compete for the last unit from a second browser.
+- [x] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
 
 ### Verification notes
 
@@ -177,10 +176,9 @@ Start Stripe Embedded Checkout using test keys and database prices. Save the pen
 - The sandbox sessions matched the SEK receipt totals from Postgres. The guest order stored the submitted email. The account order and Stripe session used the account email when checkout sent a different address.
 - To check by hand, start the dev server without `STRIPE_TEST_PORT`, add an item to the bag, and select **Continue to payment** as a guest and again while signed in. Open **View order status** and check **Pending**. Check **My orders** while signed in. For the last-unit check, open checkout with the same last unit in two browser profiles before continuing to payment. The second shopper should see the product and size and retain the bag.
 
-
 ## 25: Prefill checkout for signed-in shoppers
 
-**Owner:** Orders   **User stories:** O2, A4, A6   **Blocked by:** nothing
+**Owner:** Orders **User stories:** O2, A4, A6 **Blocked by:** nothing
 
 ### What to build
 
@@ -197,10 +195,9 @@ Show the account email and saved name and phone in checkout. Prefill the deliver
 - [ ] **Manual verification.** Compare signed-in and guest checkout with the checkout mockup and use the form to edit a prefilled address.
 - [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
 
-
 ## 26: Recover interrupted or expired payment sessions
 
-**Owner:** Orders   **User stories:** O2, O3   **Blocked by:** 24
+**Owner:** Orders **User stories:** O2, O3 **Blocked by:** 24
 
 ### What to build
 
@@ -208,19 +205,27 @@ Preserve the bag when the customer leaves payment. Handle Stripe session expiry 
 
 ### Acceptance criteria
 
-- [ ] Leaving payment keeps the bag. A signed checkout.session.expired event cancels a still-pending order and releases the reservation without changing stored stock.
-- [ ] A confirmed Stripe setup failure shows an error and releases the reservation. After an uncertain timeout, retry with the same order and Stripe idempotency key and keep its existing reservation.
+- [x] Leaving payment keeps the bag. A signed checkout.session.expired event cancels a still-pending order and releases the reservation without changing stored stock.
+- [x] A confirmed Stripe setup failure shows an error and releases the reservation. After an uncertain timeout, retry with the same order and Stripe idempotency key and keep its existing reservation.
 
 ### Done when
 
-- [ ] **Vitest against the dev server.** Use the order and webhook handlers with test sessions. Simulate a definitive setup failure, a timeout after session creation, and expiry. Check status and stock availability and verify that a late expiry cannot cancel a paid order.
-- [ ] **Manual verification.** Leave Embedded Checkout and confirm the bag remains. Use a test session expiry and verify the cancelled confirmation and restored availability.
-- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+- [x] **Vitest against the dev server.** Use the order and webhook handlers with test sessions. Simulate a definitive setup failure, a timeout after session creation, and expiry. Check status and stock availability and verify that a late expiry cannot cancel a paid order.
+- [x] **Manual verification.** Leave Embedded Checkout and confirm the bag remains. Use a test session expiry and verify the cancelled confirmation and restored availability.
+- [x] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
 
+### Verification notes
+
+- The order integration suite passed all six tests. The new tests first failed on a reservation left pending after Stripe rejected setup and on the missing expiry handler. They then passed, including same-order retry with the original Stripe idempotency key and late expiry for a paid order.
+- In an isolated copy with the CSS loader disabled, the expiry handler was temporarily changed to keep orders pending. The integration test failed because the order page did not show **Cancelled**. After restoring the handler, all six order tests passed.
+- In the browser, open **View order status**, select **Return to bag**, and check that the item remains and the order is **Pending**. Expire the open Stripe test session, confirm HTTP 200 from the local webhook, and reload the order page. The tester confirmed **Cancelled** and that the item could be purchased again.
+- Chrome checkout at 1440 px and 390 px was compared with the reference mockup. The payment section uses the existing Stripe embed, and checkout displays Sweden and SEK. The retry button appears in the existing payment section after an uncertain setup response.
+- `npm test`: 37 passed, 9 failed, 5 skipped. Failures covered registration, email change, order resend, and product availability. The collection setup timed out. `npm run lint` passed. `npm run build` compiled and generated 26 pages with a temporary Turbopack worker-thread setting, which was reverted.
+- Review finding: if an uncertain Stripe request never creates a session and retries never resolve the outcome, no expiry event arrives and the reservation can remain pending.
 
 ## 27: Commit confirmed Stripe payments once
 
-**Owner:** Orders   **User stories:** O2, O3, A7, C3   **Blocked by:** 24
+**Owner:** Orders **User stories:** O2, O3, A7, C3 **Blocked by:** 24
 
 ### What to build
 
@@ -238,10 +243,9 @@ Verify the raw Stripe webhook signature. For a confirmed payment, use Catalog’
 - [ ] **Manual verification.** Pay with a Stripe test card and verify the status-only return, the bag, and the saved stock change. Resend the event and compare the results.
 - [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
 
-
 ## 29: Verify the complete purchase on Vercel
 
-**Owner:** Orders   **User stories:** C2, C3, O2, O3, A7, A8   **Blocked by:** 21, 22, 23, 25, 26, 28
+**Owner:** Orders **User stories:** C2, C3, O2, O3, A7, A8 **Blocked by:** 21, 22, 23, 25, 26, 28
 
 ### What to build
 
@@ -258,33 +262,3 @@ Connect the agreed email handoff to Stripe and verify the complete flow with Cat
 - [ ] **Vitest against the dev server.** Run the normal checkout and webhook flow against the dev server with isolated fixtures and a local email test server. Check both guest and account recipient paths with distinct saved addresses, duplicate events, an invalid signature, and each provider outage. Verify one stock deduction and one email for each successful order.
 - [ ] **Manual verification.** Together on Vercel, make a purchase with a test card and compare the confirmation, Postgres, Algolia, and the received email. Without a verified sending domain, use a test shopper with the Resend account email. Verify Send again and the one-minute wait.
 - [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
-
-## 30: Restrict shipping to Sweden
-
-**Owner:** Orders   **User stories:** O2, A6   **Blocked by:** nothing
-
-### What to build
-
-Allow guests and signed-in shoppers to place orders for delivery within Sweden. Show Sweden as the fixed delivery country at checkout and remove any worldwide shipping option or delivery claim shown in the storefront. Validate the delivery country before starting an order. Show Sweden as the fixed country when adding or editing a member address.
-
-### Acceptance criteria
-
-- [x] Checkout offers delivery within Sweden only. A request to `POST /api/orders` with a delivery country other than Sweden returns 400 and creates no order or payment session.
-- [x] The address book shows only Swedish addresses. Its add and edit forms show Sweden as the fixed country. The address API returns 400 for non-Swedish addresses.
-- [ ] With a valid Swedish delivery address, continue from checkout to payment as a guest or signed-in shopper.
-
-### Done when
-
-- [ ] **Vitest against the dev server.** Submit otherwise valid orders with Swedish and non-Swedish delivery countries through the existing order handler. Check that the Swedish order reaches payment and that the rejected request creates no order or payment session. Use isolated fixtures and clean them up in `afterAll`.
-- [ ] **Manual verification.** Compare checkout with the reference mockup on desktop and mobile, verify Sweden is the only delivery country, and continue to payment with a Swedish address. Document any approved visual deviations and elements deferred to other tickets.
-- [ ] Observe the integration test fail with the country restriction temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and the browser check steps.
-
-### Verification
-
-- The order integration test first received 201 for `FR`. After the change it received 400, with no order created and unchanged stock. A subsequent `SE` order succeeded. The order suite passed all four tests.
-- Chrome showed the fixed **Sweden** value beside the postcode on desktop and below it in the narrow layout. The approved visual difference from the mockup is the fixed country value in place of its France selector.
-- Stripe payment verification depends on ticket 24. The integration test exercises the current demo order flow.
-
-- The address-book tests first received 201 for a foreign create and 200 for a foreign edit. Both requests returned 400 after the fix. The tests also confirmed that a saved foreign fixture was hidden and that Swedish addresses could still be saved and edited.
-- Chrome confirmed the fixed Sweden field at 1440 px and 390 px in checkout and the address book’s Add address form. The checkout mockup uses France in that field. The account mockup shows the account overview, and the address book uses its existing form layout.
-- `npm test`: 35 passed, 9 failed, 5 skipped. All four order tests and all four address-book tests passed. The failures were in product availability, registration, email change, and order resend. `npm run build` and `npm run lint` exited successfully.

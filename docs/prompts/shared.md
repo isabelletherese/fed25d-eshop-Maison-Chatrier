@@ -296,6 +296,22 @@ Stripe’s form replaces the mockup’s simulated payment controls. After review
 
 All four checkout integration tests passed. A deliberate change to the **Pending** label caused the guest confirmation test to fail. Chrome checks covered both Stripe sandbox flows, the guest receipt link, and two shoppers competing for the last unit. The second shopper saw the affected product and size and kept the item in the bag. Lint passed, and the build passed with a temporary Turbopack worker-thread setting. The full suite reported 36 passing, eight failing, and five skipped tests.
 
+## Ticket 26
+
+> $implement ticket 26
+
+**The answer**
+
+Shoppers can return to the bag from Stripe Embedded Checkout with their selections intact. A signed Stripe expiry event changes a pending order to **Cancelled** and makes its reserved items available again. A confirmed setup failure releases the reservation and shows an error. When setup times out, shoppers can retry with the same order, reservation, and Stripe idempotency key.
+
+**The changes**
+
+The ticket owner checked in the Stripe sandbox that the bag stays intact, the order shows **Cancelled** after expiry, and the items become available again.
+
+All six order tests passed, including the expiry test after restoring a deliberate break. Build and lint passed.
+
+Review found that a reservation can remain pending if Stripe never creates a session and retries never resolve the outcome.
+
 ## Ticket 30
 
 **The answer**

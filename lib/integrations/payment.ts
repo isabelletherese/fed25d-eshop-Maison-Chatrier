@@ -1,4 +1,5 @@
 import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 
 export type PaymentItem = { product_name: string; size: string; unit_price_ore: number; quantity: number };
@@ -17,7 +18,7 @@ export async function createPaymentSession(order: {
 }) {
   const stubPort = process.env.NODE_ENV === "development" && process.env.STRIPE_TEST_PORT;
   const apiKey = stubPort ? "sk_test_stub" : process.env.STRIPE_SECRET_KEY;
-  if (!apiKey?.startsWith("sk_test_")) return null;
+  if (!apiKey?.startsWith("sk_test_")) return { status: "rejected" } as const;
 
   const body = new URLSearchParams({
     mode: "payment",
@@ -69,10 +70,30 @@ export async function createPaymentSession(order: {
       body,
       signal: AbortSignal.timeout(5_000),
     });
-    if (!response.ok) return null;
-    const result = checkoutSession.safeParse(await response.json());
-    return result.success ? result.data : null;
+    if (response.status === 401 || response.status === 403) return { status: "rejected" } as const;
+    const payload = await response.json();
+    if (response.status === 400 && payload?.error?.type === "invalid_request_error"
+      && payload.error.code !== "idempotency_key_in_use") {
+      return { status: "rejected" } as const;
+    }
+    const result = checkoutSession.safeParse(payload);
+    if (response.ok && result.success) return { status: "created", session: result.data } as const;
   } catch {
-    return null;
+    // Stripe may have created a session before the request failed.
   }
+  return { status: "uncertain" } as const;
+}
+
+export function hasValidStripeSignature(body: string, header: string | null) {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret || !header) return false;
+
+  const parts = header.split(",").map((part) => part.trim());
+  const timestamp = parts.find((part) => part.startsWith("t="))?.slice(2);
+  if (!timestamp || !/^\d+$/.test(timestamp) || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+
+  const expected = createHmac("sha256", secret).update(`${timestamp}.${body}`).digest();
+  return parts.some((part) =>
+    /^v1=[a-f0-9]{64}$/.test(part) && timingSafeEqual(expected, Buffer.from(part.slice(3), "hex"))
+  );
 }
