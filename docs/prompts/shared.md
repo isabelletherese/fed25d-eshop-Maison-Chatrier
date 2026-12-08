@@ -295,3 +295,16 @@ Guests and signed-in shoppers can open Stripe Embedded Checkout. The shop saves 
 Stripe’s form replaces the mockup’s simulated payment controls. After review, we clarified that the contact email criterion refers to the guest’s checkout email or the signed-in shopper’s account email. The shipping address is saved on the order. The bag stays intact while the order is pending. Ticket 27 handles the paid transition and clears the bag.
 
 All four checkout integration tests passed. A deliberate change to the **Pending** label caused the guest confirmation test to fail. Chrome checks covered both Stripe sandbox flows, the guest receipt link, and two shoppers competing for the last unit. The second shopper saw the affected product and size and kept the item in the bag. Lint passed, and the build passed with a temporary Turbopack worker-thread setting. The full suite reported 36 passing, eight failing, and five skipped tests.
+
+## Ticket 30
+
+**The answer**
+
+Delete the function that gives you the option to choose adresses worldwide. Only shipping in Sweden will be possible.
+
+**Changes**
+
+
+Checkout and the member address book show Sweden as the fixed country. Both APIs reject foreign delivery addresses with HTTP 400. Existing foreign addresses are hidden from the address book and preserved in the database. The add and edit forms omit the optional state, province or region field, and editing an address preserves any previously saved region.
+
+Chrome checks confirmed the fixed country in checkout and the add-address form at desktop and mobile widths. All eight order and address-book tests passed. The full suite reported 35 passed, 9 failed, and 5 skipped. The four address-book tests, build, and lint passed again after removing the region field. Stripe payment verification is covered by ticket 24.

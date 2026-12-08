@@ -258,3 +258,33 @@ Connect the agreed email handoff to Stripe and verify the complete flow with Cat
 - [ ] **Vitest against the dev server.** Run the normal checkout and webhook flow against the dev server with isolated fixtures and a local email test server. Check both guest and account recipient paths with distinct saved addresses, duplicate events, an invalid signature, and each provider outage. Verify one stock deduction and one email for each successful order.
 - [ ] **Manual verification.** Together on Vercel, make a purchase with a test card and compare the confirmation, Postgres, Algolia, and the received email. Without a verified sending domain, use a test shopper with the Resend account email. Verify Send again and the one-minute wait.
 - [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+## 30: Restrict shipping to Sweden
+
+**Owner:** Orders   **User stories:** O2, A6   **Blocked by:** nothing
+
+### What to build
+
+Allow guests and signed-in shoppers to place orders for delivery within Sweden. Show Sweden as the fixed delivery country at checkout and remove any worldwide shipping option or delivery claim shown in the storefront. Validate the delivery country before starting an order. Show Sweden as the fixed country when adding or editing a member address.
+
+### Acceptance criteria
+
+- [ ] Checkout offers delivery within Sweden only. A request to `POST /api/orders` with a delivery country other than Sweden returns 400 and creates no order or payment session.
+- [ ] The address book shows only Swedish addresses. Its add and edit forms show Sweden as the fixed country. The address API returns 400 for non-Swedish addresses.
+- [ ] With a valid Swedish delivery address, continue from checkout to payment as a guest or signed-in shopper.
+
+### Done when
+
+- [ ] **Vitest against the dev server.** Submit otherwise valid orders with Swedish and non-Swedish delivery countries through the existing order handler. Check that the Swedish order reaches payment and that the rejected request creates no order or payment session. Use isolated fixtures and clean them up in `afterAll`.
+- [ ] **Manual verification.** Compare checkout with the reference mockup on desktop and mobile, verify Sweden is the only delivery country, and continue to payment with a Swedish address. Document any approved visual deviations and elements deferred to other tickets.
+- [ ] Observe the integration test fail with the country restriction temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and the browser check steps.
+
+### Verification
+
+- The order integration test first received 201 for `FR`. After the change it received 400, with no order created and unchanged stock. A subsequent `SE` order succeeded. The order suite passed all four tests.
+- Chrome showed the fixed **Sweden** value beside the postcode on desktop and below it in the narrow layout. The approved visual difference from the mockup is the fixed country value in place of its France selector.
+- Stripe payment verification depends on ticket 24. The integration test exercises the current demo order flow.
+
+- The address-book tests first received 201 for a foreign create and 200 for a foreign edit. Both requests returned 400 after the fix. The tests also confirmed that a saved foreign fixture was hidden and that Swedish addresses could still be saved and edited.
+- Chrome confirmed the fixed Sweden field at 1440 px and 390 px in checkout and the address book’s Add address form. The checkout mockup uses France in that field. The account mockup shows the account overview, and the address book uses its existing form layout.
+- `npm test`: 35 passed, 9 failed, 5 skipped. All four order tests and all four address-book tests passed. The failures were in product availability, registration, email change, and order resend. `npm run build` and `npm run lint` exited successfully.

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { sql } from "@/lib/db";
 import { guestOrderCookieName, hashGuestOrderToken, makeGuestOrderToken } from "@/lib/guest-order";
 import { createPaymentSession, type PaymentItem } from "@/lib/integrations/payment";
-import { checkoutEmailPattern, deliveryFields, giftNoteLimit, uuidPattern } from "@/lib/order-details";
+import { checkoutEmailPattern, deliveryCountryCode, deliveryFields, giftNoteLimit, uuidPattern } from "@/lib/order-details";
 import { reserveStock } from "@/lib/product-stock";
 import { demoDiscountOre, demoPromoCode, isDemoPromoCode } from "@/lib/promo";
 import { getSignedInShopper } from "@/lib/supabase/session";
@@ -29,6 +29,9 @@ const guestEmail = z.string().trim().regex(checkoutEmailPattern);
 export async function POST(request: Request) {
   const shopper = await getSignedInShopper();
   const body = await request.json().catch(() => null);
+  if (body?.countryCode !== undefined && body.countryCode !== deliveryCountryCode) {
+    return Response.json({ error: "We only deliver within Sweden." }, { status: 400 });
+  }
   const parsed = checkoutDetails.safeParse(body);
   const email = guestEmail.safeParse(body?.contactEmail);
   const contactEmail = shopper?.email ?? (email.success ? email.data : null);

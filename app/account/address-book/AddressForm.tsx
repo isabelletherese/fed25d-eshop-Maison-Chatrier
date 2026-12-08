@@ -2,18 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
-import { addressCountryCodes, addressCountryName } from "@/lib/address-countries";
-
-const countries = addressCountryCodes
-  .map((code) => ({ code, name: addressCountryName(code) }))
-  .sort((a, b) => a.name.localeCompare(b.name, "en"));
+import { deliveryCountryCode } from "@/lib/order-details";
 
 const fields = [
   { name: "fullName", label: "Recipient name", autoComplete: "shipping name", required: true },
   { name: "streetAddress", label: "Street address", autoComplete: "shipping street-address", required: true },
   { name: "postcode", label: "Postcode", autoComplete: "shipping postal-code" },
   { name: "city", label: "City", autoComplete: "shipping address-level2", required: true },
-  { name: "region", label: "State, province or region (optional)", autoComplete: "shipping address-level1" },
   { name: "phoneNumber", label: "Phone number (optional)", autoComplete: "shipping tel", type: "tel" },
 ] as const;
 
@@ -23,8 +18,6 @@ export type AddressValues = {
   postcode: string;
   city: string;
   phoneNumber: string;
-  countryCode: string;
-  region: string;
 };
 
 type AddressFormProps = {
@@ -37,12 +30,10 @@ type AddressFormProps = {
 
 export default function AddressForm({ addressId, initialValues, onCancel, onSaved, onDelete }: AddressFormProps) {
   const router = useRouter();
-  const [countryCode, setCountryCode] = useState(initialValues?.countryCode ?? "SE");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const formId = useId();
-  const countryId = `${formId}-countryCode`;
 
   async function saveAddress(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,7 +46,7 @@ export default function AddressForm({ addressId, initialValues, onCancel, onSave
       const response = await fetch(addressId ? `/api/account/addresses/${addressId}` : "/api/account/addresses", {
         method: addressId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({ ...values, countryCode: deliveryCountryCode }),
       });
       const result = await response.json();
 
@@ -79,33 +70,16 @@ export default function AddressForm({ addressId, initialValues, onCancel, onSave
       <h3 className="mb-6 font-serif text-3xl">{addressId ? "Edit address" : "Add address"}</h3>
       <fieldset disabled={pending} className="grid max-w-lg gap-5 text-sm">
         <div className="grid gap-2">
-          <label htmlFor={countryId}>Country or territory</label>
-          <select
-            id={countryId}
-            name="countryCode"
-            autoComplete="shipping country"
-            value={countryCode}
-            onChange={(event) => {
-              setCountryCode(event.target.value);
-              setFieldErrors({});
-            }}
-            aria-invalid={Boolean(fieldErrors.countryCode)}
-            aria-describedby={fieldErrors.countryCode ? `${countryId}-error` : undefined}
-            className="w-full border border-stone-400 px-3 py-2"
-            required
-          >
-            {countries.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
-          </select>
-          {fieldErrors.countryCode && <p id={`${countryId}-error`} role="alert" className="text-red-800">{fieldErrors.countryCode}</p>}
+          <p>Country or territory</p>
+          <p className="w-full border border-stone-400 px-3 py-2">Sweden</p>
         </div>
         {fields.map((field) => {
           const message = fieldErrors[field.name];
           const inputId = `${formId}-${field.name}`;
-          const swedishPostcode = field.name === "postcode" && countryCode === "SE";
-          const optionalPostcode = field.name === "postcode" && !swedishPostcode;
+          const swedishPostcode = field.name === "postcode";
           return (
             <div key={field.name} className="grid gap-2">
-              <label htmlFor={inputId}>{field.label}{optionalPostcode && " (optional)"}</label>
+              <label htmlFor={inputId}>{field.label}</label>
               <input
                 id={inputId}
                 name={field.name}

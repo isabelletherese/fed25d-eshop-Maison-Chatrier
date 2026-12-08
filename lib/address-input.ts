@@ -1,4 +1,4 @@
-import { addressCountryCodes } from "@/lib/address-countries";
+import { deliveryCountryCode } from "@/lib/order-details";
 
 export function readAddress(body: Record<string, unknown> | null) {
   const readField = (field: string) => {
@@ -8,7 +8,7 @@ export function readAddress(body: Record<string, unknown> | null) {
 
   const fullName = readField("fullName");
   const streetAddress = readField("streetAddress");
-  const countryCode = body?.countryCode === undefined ? "SE" : readField("countryCode").toUpperCase();
+  const countryCode = body?.countryCode === undefined ? deliveryCountryCode : readField("countryCode").toUpperCase();
   const region = readField("region") || null;
   const postcode = readField("postcode");
   const city = readField("city");
@@ -17,12 +17,12 @@ export function readAddress(body: Record<string, unknown> | null) {
   const fieldErrors: Record<string, string> = {};
   if (!fullName) fieldErrors.fullName = "Enter the recipient’s name.";
   if (!streetAddress) fieldErrors.streetAddress = "Enter the street address.";
-  if (!addressCountryCodes.includes(countryCode)) fieldErrors.countryCode = "Select a country or territory.";
-  if (countryCode === "SE" && !/^[0-9]{3} ?[0-9]{2}$/.test(postcode)) {
+  if (countryCode !== deliveryCountryCode) fieldErrors.countryCode = "We only deliver within Sweden.";
+  if (!/^[0-9]{3} ?[0-9]{2}$/.test(postcode)) {
     fieldErrors.postcode = "Enter a five-digit Swedish postcode.";
   }
   if (!city) fieldErrors.city = "Enter the city.";
-  const normalizedPostcode = countryCode === "SE" ? postcode.replace(" ", "") : postcode || null;
+  const normalizedPostcode = postcode.replace(" ", "");
   return {
     fieldErrors,
     address: { fullName, streetAddress, postcode: normalizedPostcode, city, phoneNumber, countryCode, region },

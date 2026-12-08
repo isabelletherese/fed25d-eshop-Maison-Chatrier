@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import AccountMenu from "@/app/account/AccountMenu";
-import { addressCountryName } from "@/lib/address-countries";
 import { sql } from "@/lib/db";
+import { deliveryCountryCode } from "@/lib/order-details";
 import { getSignedInShopper } from "@/lib/supabase/session";
 import AddAddressForm from "./AddAddressForm";
 import AddressCard from "./AddressCard";
@@ -12,7 +12,6 @@ type ShippingAddress = {
   full_name: string;
   street_address: string;
   postcode: string | null;
-  country_code: string;
   region: string | null;
   city: string;
   phone_number: string | null;
@@ -33,9 +32,9 @@ async function AddressBook() {
   if (!shopper) redirect("/sign-in");
 
   const addresses = await sql<ShippingAddress[]>`
-    select id, full_name, street_address, postcode, city, phone_number, country_code, region
+    select id, full_name, street_address, postcode, city, phone_number, region
     from shipping_addresses
-    where user_id = ${shopper.id}
+    where user_id = ${shopper.id} and country_code = ${deliveryCountryCode}
     order by created_at desc, id desc
   `;
 
@@ -50,7 +49,7 @@ async function AddressBook() {
           {addresses.length > 0 && (
             <ul aria-label="Saved shipping addresses" className="grid gap-6 lg:grid-cols-2">
               {addresses.map((address) => {
-                const postcode = address.country_code === "SE" && address.postcode
+                const postcode = address.postcode
                   ? `${address.postcode.slice(0, 3)} ${address.postcode.slice(3)}`
                   : address.postcode;
                 return (
@@ -60,13 +59,11 @@ async function AddressBook() {
                     postcode: postcode ?? "",
                     city: address.city,
                     phoneNumber: address.phone_number ?? "",
-                    countryCode: address.country_code,
-                    region: address.region ?? "",
                   }}>
                     <p>{address.street_address}</p>
                     <p>{[postcode, address.city].filter(Boolean).join(" ")}</p>
                     {address.region && <p>{address.region}</p>}
-                    <p>{addressCountryName(address.country_code)}</p>
+                    <p>Sweden</p>
                     {address.phone_number && <p className="mt-2 text-stone-600">{address.phone_number}</p>}
                   </AddressCard>
                 );
