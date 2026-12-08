@@ -35,9 +35,10 @@ async function Confirmation({ params, searchParams }: PageProps<"/orders/[id]">)
     discount_ore: number;
     user_id: string | null;
     payment_status: string | null;
+    preferred_address_save_status: string | null;
   }[]>`
     select order_items.product_size_id, product_name, size, quantity, unit_price_ore,
-      orders.promo_code, orders.discount_ore, orders.user_id, orders.payment_status
+      orders.promo_code, orders.discount_ore, orders.user_id, orders.payment_status, orders.preferred_address_save_status
     from order_items
     join orders on orders.id = order_items.order_id
     where orders.id = ${id}
@@ -63,6 +64,9 @@ async function Confirmation({ params, searchParams }: PageProps<"/orders/[id]">)
       <h1 className="font-serif text-5xl">Order confirmation</h1>
       <p className="mt-4 break-all text-sm">Order number {id}</p>
       {paymentStatus && <p className="mt-2 text-sm">Payment status <strong>{paymentStatus}</strong></p>}
+      {items[0].preferred_address_save_status === "failed" && (
+        <p className="mt-2 text-sm">Your default shipping address could not be updated.</p>
+      )}
       {!fromHistory && <CheckoutBag
         confirmationUrl={`/orders/${id}`}
         paymentStatus={items[0].payment_status}

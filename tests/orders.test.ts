@@ -111,6 +111,7 @@ afterAll(async () => {
 function place(items: { productSizeId: string; quantity: number }[],
   details: typeof address & {
     promoCode?: string; phoneNumber?: string; contactEmail?: string; isGift?: boolean; giftNote?: string;
+    savePreferredAddress?: boolean;
   } = address, session = cookie) {
   return fetch(new URL("/api/orders", baseUrl), {
     method: "POST",
@@ -123,7 +124,8 @@ test("O2 lets a signed-out shopper open checkout and choose to sign in", async (
   const checkout = await fetch(new URL("/checkout", baseUrl), { redirect: "manual" });
   expect(checkout.status).toBe(200);
   const html = (await checkout.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
-  expect(html).toContain("Already have an account?");
+  expect(html).toContain("Sign in or create an account");
+  expect(html).not.toContain('name="savePreferredAddress"');
   expect(html).toContain('href="/sign-in?returnTo=/checkout"');
   const inputs = html.match(/<input[^>]*>/g) ?? [];
   for (const name of ["contactEmail", "firstName", "lastName", "streetAddress", "postcode", "city", "phoneNumber"]) {
@@ -415,7 +417,7 @@ test("O2 and O3 retry a timed-out session and restore availability only after si
   expect(await paidConfirmation.text()).toContain(">Paid<");
 });
 
-test("O2 prefills checkout from the profile and saves edited delivery details on the order", async () => {
+test("O2 and O6 prefill checkout and change the preferred address only when requested on a paid order", async () => {
   const password = "Maison-test-password-42";
   const credentials = { email: prefillEmail, password };
   const authenticate = (path: string) => fetch(new URL(`/api/auth/${path}`, baseUrl), {
@@ -459,6 +461,9 @@ test("O2 prefills checkout from the profile and saves edited delivery details on
 
   const single = await checkout();
   expect(single).toContain(prefillEmail);
+  const savePreference = single.match(/<input[^>]*name="savePreferredAddress"[^>]*>/)?.[0];
+  expect(savePreference).toBeDefined();
+  expect(savePreference).not.toContain("checked");
   expectInput(single, "firstName", slug);
   expectInput(single, "lastName", "Shopper");
   expectInput(single, "phoneNumber", "070 200 30 40");
@@ -486,4 +491,63 @@ test("O2 prefills checkout from the profile and saves edited delivery details on
   expectInput(multiple, "streetAddress", "");
   expectInput(multiple, "postcode", "");
   expectInput(multiple, "city", "");
+
+  await sql`update product_sizes set stock = stock + 7 where id = ${smallId}`;
+  async function startPayment(streetAddress: string, savePreferredAddress: boolean) {
+    const response = await place([{ productSizeId: smallId, quantity: 1 }],
+      { ...address, streetAddress, savePreferredAddress }, session);
+    expect(response.status).toBe(201);
+    const { confirmationUrl } = await response.json();
+    const orderId = confirmationUrl.split("/").at(-1);
+    const sessionId = sessions.at(-1)!.id;
+    return { confirmationUrl, orderId, sessionId, pay: () => sendStripeEvent({
+      type: "checkout.session.completed",
+      data: { object: { id: sessionId, payment_status: "paid", metadata: { order_id: orderId } } },
+    }) };
+  }
+
+  async function addressBook() {
+    const response = await fetch(new URL("/account/address-book", baseUrl), { headers: { Cookie: session } });
+    expect(response.status).toBe(200);
+    return (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
+  }
+
+  const first = await startPayment("Testgatan 40", true);
+  expect(await addressBook()).not.toContain("Testgatan 40");
+  expect((await first.pay()).status).toBe(200);
+  expectInput(await checkout(), "streetAddress", "Testgatan 40");
+  expect(await addressBook()).toContain("Testgatan 25");
+
+  const second = await startPayment("Testgatan 41", true);
+  expect((await second.pay()).status).toBe(200);
+  expectInput(await checkout(), "streetAddress", "Testgatan 41");
+
+  const unchecked = await startPayment("Testgatan 40", false);
+  expect((await unchecked.pay()).status).toBe(200);
+  const uncheckedNew = await startPayment("Testgatan 44", false);
+  expect((await uncheckedNew.pay()).status).toBe(200);
+  expect(await addressBook()).not.toContain("Testgatan 44");
+  expectInput(await checkout(), "streetAddress", "Testgatan 41");
+
+  const matching = await startPayment("Testgatan 40", true);
+  expect((await matching.pay()).status).toBe(200);
+  expect((await second.pay()).status).toBe(200);
+  expectInput(await checkout(), "streetAddress", "Testgatan 40");
+  expect((await addressBook()).match(/>Testgatan 40</g)).toHaveLength(1);
+
+  const abandoned = await startPayment("Testgatan 42", true);
+  expect((await expireSession(abandoned.orderId, abandoned.sessionId)).status).toBe(200);
+  expect(await addressBook()).not.toContain("Testgatan 42");
+
+  const failed = await startPayment("Testgatan 43", true);
+  // Use the address book postcode constraint to induce a write failure on this fixture only.
+  await sql`update orders set postcode = 'invalid' where id = ${failed.orderId} and user_id = ${shopper.id}`;
+  expect((await failed.pay()).status).toBe(200);
+  const confirmation = await fetch(new URL(failed.confirmationUrl, baseUrl), { headers: { Cookie: session } });
+  expect(confirmation.status).toBe(200);
+  const html = await confirmation.text();
+  expect(html).toContain(">Paid<");
+  expect(html).toContain("Your default shipping address could not be updated.");
+  expectInput(await checkout(), "streetAddress", "Testgatan 40");
+  expect(await addressBook()).not.toContain("Testgatan 43");
 });

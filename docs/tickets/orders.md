@@ -309,17 +309,27 @@ Show guests a shared account link in the Contact heading that opens the existing
 
 ### Acceptance criteria
 
-- [ ] Open checkout signed in and see **Save as my default shipping address** below **Phone number**, unchecked. Open checkout as a guest and verify the checkbox is absent.
-- [ ] Enter a new shipping address, check the box, and pay. Address book shows the new address as preferred, retains the previous address, and prefills the new preference on the next checkout.
-- [ ] Enter an existing saved address, check the box, and pay. The matching address becomes preferred without adding a duplicate.
-- [ ] Pay with the box unchecked using either a new or existing address. The order uses the submitted address and Address book keeps the same entries and preference. Leaving payment before it succeeds also keeps the entries and preference unchanged.
-- [ ] If saving the address fails after successful payment, see the paid order confirmation with a message that the default shipping address could not be updated. Address book keeps its previous entries and preference.
-- [ ] Open checkout as a guest and select **Sign in or create an account** in the Contact heading. The sign-in page offers **Create an account** and still allows existing shoppers to sign in. Guests can continue checkout directly.
+- [x] Open checkout signed in and see **Save as my default shipping address** below **Phone number**, unchecked. Open checkout as a guest and verify the checkbox is absent.
+- [x] Enter a new shipping address, check the box, and pay. Address book shows the new address as preferred, retains the previous address, and prefills the new preference on the next checkout.
+- [x] Enter an existing saved address, check the box, and pay. The matching address becomes preferred without adding a duplicate.
+- [x] Pay with the box unchecked using either a new or existing address. The order uses the submitted address and Address book keeps the same entries and preference. Leaving payment before it succeeds also keeps the entries and preference unchanged.
+- [x] If saving the address fails after successful payment, see the paid order confirmation with a message that the default shipping address could not be updated. Address book keeps its previous entries and preference.
+- [x] Open checkout as a guest and select **Sign in or create an account** in the Contact heading. The sign-in page offers **Create an account** and still allows existing shoppers to sign in. Guests can continue checkout directly.
 - [ ] Create an account, confirm the email, and sign in. Return to checkout with the same bag and the available account details prefilled. Checkout fields typed before opening the account link are cleared.
-- [ ] Try to sign in before confirming the email and see a prompt to confirm it first.
+- [x] Try to sign in before confirming the email and see a prompt to confirm it first.
 
 ### Done when
 
-- [ ] **Vitest against the dev server.** Fetch checkout to verify the guest link, its destination, and checkbox visibility for guests and signed-in shoppers. Use the existing auth routes to check the checkout return destination. Submit test orders through the order and Stripe webhook routes. Verify new and matching addresses, unchecked orders, expiration, repeated payment events, and the paid confirmation after an address save failure. Use isolated fixtures and clean up only test-created data.
+- [x] **Vitest against the dev server.** Fetch checkout to verify the guest link, its destination, and checkbox visibility for guests and signed-in shoppers. Use the existing auth routes to check the checkout return destination. Submit test orders through the order and Stripe webhook routes. Verify new and matching addresses, unchecked orders, expiration, repeated payment events, and the paid confirmation after an address save failure. Use isolated fixtures and clean up only test-created data.
 - [ ] **Manual verification.** Compare checkout with the mockup on desktop and mobile. Document the approved Contact link text and checkbox placement below Phone number. Complete checkout registration through email confirmation and verify the bag and account prefill on return. Check guest checkout and use a test card to verify saving a preferred address and prefilling it on the next checkout.
 - [ ] Verify every acceptance criterion by hand and in integration tests. Observe the integration tests fail with the covered behavior temporarily broken, restore it, and verify they pass. Record the output of `npm test`, `npm run build`, and `npm run lint` and include the manual check steps.
+
+### Verification notes
+
+- Compared checkout with the mockup in Chrome at 1440 px and 390 px. The approved changes are the shared link in the Contact heading and the unchecked checkbox below Phone number for signed-in shoppers.
+- Verified a localhost test-card order reached **Paid** after replaying its Stripe event and that its shipping address became preferred. Also verified that signing in from checkout preserved the bag, cleared the draft address, and displayed the account email.
+- Elena could not complete email confirmation. A follow-up Supabase signup returned `429 over_email_send_rate_limit`. The checkout link and its registration return destination were verified separately.
+- A manual check confirmed that creating an account redirected back to checkout when Supabase email confirmation was disabled. The flow with email confirmation enabled remains open.
+- The address-save failure was verified through Vitest against the dev server and in Chrome. With saving enabled, set the pending test order's postcode to `invalid`, completed a Stripe test-card payment, and replayed the paid event locally. Chrome showed **Paid** and **Your default shipping address could not be updated.** The address book entries and preference were unchanged, and the next checkout still prefilled the original address.
+- Ticket 33 tests passed after observing each fail with the covered behavior absent. The full `npm test` run reported 41 passed, 10 failed, and 10 skipped. The same 10 tests failed on the pre-ticket baseline. `npm run build` passed in a fresh copy. `npm run lint` passed.
+- A focused rerun passed all four selected checkout integration tests, including the address-save failure. The dev server and Vitest used the same `STRIPE_TEST_PORT`.

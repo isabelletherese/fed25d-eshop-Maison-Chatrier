@@ -68,3 +68,15 @@ test("A3 sends standard sign-in to My account", async () => {
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ returnTo: "/account" });
 });
+
+test("O7 offers account creation through the checkout sign-in link", async () => {
+  const checkout = await fetch(new URL("/checkout", baseUrl));
+  expect(checkout.status).toBe(200);
+  const link = (await checkout.text()).match(/href="(\/sign-in\?returnTo=\/checkout)"[^>]*>Sign in or create an account<\/a>/)?.[1];
+  expect(link).toBeDefined();
+  const signInPage = await fetch(new URL(link!, baseUrl));
+  expect(signInPage.status).toBe(200);
+  const registrationLink = (await signInPage.text()).match(/href="(\/sign-up\?[^"]+)"[^>]*>\s*Create an account\s*<\/a>/)?.[1];
+  expect(registrationLink).toBeDefined();
+  expect(new URL(registrationLink!, baseUrl).searchParams.get("returnTo")).toBe("/checkout");
+});

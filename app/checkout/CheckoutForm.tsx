@@ -119,6 +119,7 @@ export default function CheckoutForm({ children, accountEmail, shipping }: Check
     try {
       const response = await requestPayment({
         ...details, countryCode: deliveryCountryCode, items: review.items, isGift,
+        savePreferredAddress: formData.has("savePreferredAddress"),
         promoCode: promoApplied ? demoPromoCode : null,
       });
       const result = await response.json();
@@ -210,8 +211,7 @@ export default function CheckoutForm({ children, accountEmail, shipping }: Check
                 <h2 className="font-serif text-[1.75rem] leading-tight">1. Contact</h2>
                 {!accountEmail && (
                   <p className="text-xs">
-                    Already have an account?{" "}
-                    <Link href="/sign-in?returnTo=/checkout" className="underline underline-offset-2">Sign in</Link>
+                    <Link href="/sign-in?returnTo=/checkout" className="underline underline-offset-2">Sign in or create an account</Link>
                   </p>
                 )}
               </div>
@@ -252,6 +252,12 @@ export default function CheckoutForm({ children, accountEmail, shipping }: Check
                 {renderFieldError("phoneNumber")}
               </div>
             </div>
+            {accountEmail && (
+              <label className="mt-4 flex items-center gap-2 text-xs">
+                <input type="checkbox" name="savePreferredAddress" className="size-4 accent-[#191f20]" />
+                Save as my default shipping address
+              </label>
+            )}
             <section id="checkout-delivery" className="mt-9 scroll-mt-6">
               <h2 className="font-serif text-[1.75rem] leading-tight">3. Delivery method</h2>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border border-stone-400 bg-[#ebe9e1] px-4 py-4 text-xs sm:min-h-14">

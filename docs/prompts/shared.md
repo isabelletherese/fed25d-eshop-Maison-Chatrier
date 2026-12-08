@@ -394,3 +394,15 @@ The homepage hero plays a full-width film on desktop and mobile. The film autopl
 When I approved the plan, I asked to keep **Explore the collection** on the left. It now sits over the film near the bottom and links to `/collection`. The previous hero heading and description were removed. A follow-up removed the circular background from the playback control and changed the collection link’s hover color to taupe.
 
 Chrome checks at desktop width and 440 px covered framing, playback, pause and resume, the collection link, and the fallback image when the film was unavailable. The slow-load poster and reduced-motion behavior still need manual verification. The homepage test failed with a deliberately broken film source, and all three homepage tests passed after restoration. Lint and typechecking passed. The production build passed with Webpack after Turbopack could not bind a local port. The full suite reported 34 passed, 8 failed, and 17 skipped.
+
+## Ticket 33
+
+**The answer**
+
+Guests can select **Sign in or create an account** in the Contact heading or continue as guests. Signed-in shoppers see an unchecked **Save as my default shipping address** box below **Phone number**. After successful payment, selecting the box makes a new or matching saved address preferred. The next checkout fills in that address, and matching addresses are reused without duplicates.
+
+**The changes**
+
+Chrome verified the checkout layout and both Stripe test-card outcomes. When saving failed, the order stayed **Paid**, showed a warning, and kept the previous preferred address.
+
+All four targeted tests, build, and lint passed. Registration returned to checkout with confirmation disabled. The email-confirmation flow still needs a browser check.

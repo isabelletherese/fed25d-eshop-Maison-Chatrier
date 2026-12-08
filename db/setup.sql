@@ -57,6 +57,7 @@ create table if not exists public.orders (
   user_id uuid references auth.users (id) on delete cascade,
   placed_at timestamptz not null default now(),
   payment_status text check (payment_status in ('pending', 'paid', 'cancelled')),
+  preferred_address_save_status text check (preferred_address_save_status in ('pending', 'saved', 'failed')),
   stripe_checkout_session_id text unique,
   full_name text not null,
   street_address text not null,

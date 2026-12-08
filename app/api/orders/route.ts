@@ -18,6 +18,7 @@ const checkoutDetails = z.object({
   city: required,
   postcode: required.regex(/^[0-9]{3} ?[0-9]{2}$/),
   phoneNumber: z.string().trim().optional(),
+  savePreferredAddress: z.boolean().optional(),
   isGift: z.boolean().optional(),
   giftNote: z.string().trim().optional(),
   promoCode: z.string().trim().nullish(),
@@ -73,6 +74,7 @@ export async function POST(request: Request) {
   const promoCode = isDemoPromoCode(details.promoCode ?? null) ? demoPromoCode : null;
   const fullName = `${details.firstName} ${details.lastName}`;
   const guestToken = shopper ? undefined : makeGuestOrderToken();
+  const preferredAddressSaveStatus = shopper && details.savePreferredAddress ? "pending" : null;
 
   const quantities = new Map<string, number>();
   for (const { productSizeId, quantity } of details.items) {
@@ -82,10 +84,10 @@ export async function POST(request: Request) {
   const result = await sql.begin(async (transaction) => {
     const [order] = await transaction<{ id: string }[]>`
       insert into orders (user_id, full_name, street_address, postcode, city, phone_number, promo_code,
-        contact_email, guest_token_hash, is_gift, gift_note, payment_status)
+        contact_email, guest_token_hash, is_gift, gift_note, payment_status, preferred_address_save_status)
       values (${shopper?.id ?? null}, ${fullName}, ${details.streetAddress},
         ${details.postcode}, ${details.city}, ${details.phoneNumber || null}, ${promoCode},
-        ${contactEmail}, ${hashGuestOrderToken(guestToken)}, ${isGift}, ${giftNote || null}, 'pending')
+        ${contactEmail}, ${hashGuestOrderToken(guestToken)}, ${isGift}, ${giftNote || null}, 'pending', ${preferredAddressSaveStatus})
       returning id
     `;
     const reservation = await reserveStock(transaction, order.id, quantities);
