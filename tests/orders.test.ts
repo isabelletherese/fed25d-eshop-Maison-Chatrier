@@ -7,6 +7,7 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 const sql = postgres(process.env.DATABASE_URL!, { prepare: false });
 const baseUrl = process.env.TEST_BASE_URL || "http://localhost:3000";
 const slug = `test-order-${crypto.randomUUID()}`;
+const prefillEmail = `${slug}-prefill@example.com`;
 const foreignEmail = `${slug}@example.com`;
 const address = { firstName: slug, lastName: "Shopper", streetAddress: "Testgatan 1", postcode: "111 22", city: "Stockholm", countryCode: "SE" };
 const fullName = `${address.firstName} ${address.lastName}`;
@@ -85,7 +86,7 @@ afterAll(async () => {
   try {
     await sql`delete from orders where full_name = ${slug}`;
     await sql`delete from orders where full_name = ${fullName}`;
-    await sql`delete from auth.users where email = ${foreignEmail}`;
+    await sql`delete from auth.users where email in (${foreignEmail}, ${prefillEmail})`;
     await sql`delete from products where slug = ${slug}`;
   } finally {
     await sql.end();
@@ -109,7 +110,12 @@ test("O2 lets a signed-out shopper open checkout and choose to sign in", async (
   const html = (await checkout.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
   expect(html).toContain("Already have an account?");
   expect(html).toContain('href="/sign-in?returnTo=/checkout"');
-  expect(html).toContain('name="contactEmail"');
+  const inputs = html.match(/<input[^>]*>/g) ?? [];
+  for (const name of ["contactEmail", "firstName", "lastName", "streetAddress", "postcode", "city", "phoneNumber"]) {
+    const input = inputs.find((tag) => tag.includes(`name="${name}"`));
+    expect(input, name).toBeDefined();
+    expect(input, name).not.toMatch(/\svalue="[^"]+"/);
+  }
   expect(html).toContain("Continue to payment");
 });
 
@@ -301,4 +307,77 @@ test("O2 and O3 retry a timed-out session and restore availability only after si
     headers: { Cookie: paid.headers.get("set-cookie")!.split(";")[0] },
   });
   expect(await paidConfirmation.text()).toContain(">Paid<");
+});
+
+test("O2 prefills checkout from the profile and saves edited delivery details on the order", async () => {
+  const password = "Maison-test-password-42";
+  const credentials = { email: prefillEmail, password };
+  const authenticate = (path: string) => fetch(new URL(`/api/auth/${path}`, baseUrl), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(credentials),
+  });
+  expect((await authenticate("sign-up")).status).toBe(202);
+  const [shopper] = await sql<{ id: string; confirmation_token: string }[]>`
+    select id, confirmation_token from auth.users where email = ${prefillEmail}
+  `;
+  if (shopper.confirmation_token) {
+    const link = new URL("/api/auth/confirm", baseUrl);
+    link.searchParams.set("token_hash", shopper.confirmation_token);
+    expect((await fetch(link, { redirect: "manual" })).status).toBe(303);
+  }
+  const login = await authenticate("sign-in");
+  expect(login.status).toBe(200);
+  const session = login.headers.get("set-cookie")!.split(";")[0];
+
+  await sql`
+    insert into shopper_profiles (user_id, full_name, phone_number)
+    values (${shopper.id}, ${fullName}, '070 200 30 40')
+  `;
+  const [saved] = await sql<{ id: string }[]>`
+    insert into shipping_addresses (user_id, full_name, street_address, postcode, city, phone_number, country_code)
+    values (${shopper.id}, ${slug + " Recipient"}, 'Testgatan 25', '12345', 'Stockholm', '0701002030', 'SE')
+    returning id
+  `;
+
+  async function checkout() {
+    const response = await fetch(new URL("/checkout", baseUrl), { headers: { Cookie: session } });
+    expect(response.status).toBe(200);
+    return (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
+  }
+
+  function expectInput(html: string, name: string, value: string) {
+    const input = html.match(/<input[^>]*>/g)?.find((tag) => tag.includes(`name="${name}"`));
+    expect(input).toContain(`value="${value}"`);
+  }
+
+  const single = await checkout();
+  expect(single).toContain(prefillEmail);
+  expectInput(single, "firstName", slug);
+  expectInput(single, "lastName", "Shopper");
+  expectInput(single, "phoneNumber", "070 200 30 40");
+  expectInput(single, "streetAddress", "Testgatan 25");
+  expectInput(single, "postcode", "123 45");
+  expectInput(single, "city", "Stockholm");
+
+  const response = await place([{ productSizeId: smallId, quantity: 1 }],
+    { ...address, streetAddress: "Testgatan 26" }, session);
+  expect(response.status).toBe(201);
+  const { confirmationUrl } = await response.json();
+  const id = confirmationUrl.split("/").at(-1);
+  expect(await sql`select street_address from orders where id = ${id}`)
+    .toEqual([{ street_address: "Testgatan 26" }]);
+  expect(await sql`select street_address from shipping_addresses where id = ${saved.id}`)
+    .toEqual([{ street_address: "Testgatan 25" }]);
+
+  await sql`
+    insert into shipping_addresses (user_id, full_name, street_address, postcode, city, country_code)
+    values (${shopper.id}, ${slug + " Second Recipient"}, 'Testgatan 27', '12345', 'Stockholm', 'SE')
+  `;
+  const multiple = await checkout();
+  expectInput(multiple, "lastName", "Shopper");
+  expectInput(multiple, "phoneNumber", "070 200 30 40");
+  expectInput(multiple, "streetAddress", "");
+  expectInput(multiple, "postcode", "");
+  expectInput(multiple, "city", "");
 });

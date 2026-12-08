@@ -296,6 +296,20 @@ Stripe’s form replaces the mockup’s simulated payment controls. After review
 
 All four checkout integration tests passed. A deliberate change to the **Pending** label caused the guest confirmation test to fail. Chrome checks covered both Stripe sandbox flows, the guest receipt link, and two shoppers competing for the last unit. The second shopper saw the affected product and size and kept the item in the bag. Lint passed, and the build passed with a temporary Turbopack worker-thread setting. The full suite reported 36 passing, eight failing, and five skipped tests.
 
+## Ticket 25
+
+> $implement ticket 25
+
+**The answer**
+
+Signed-in shoppers see their account email and saved profile name and phone at checkout. Checkout fills in the preferred Swedish delivery address or the only saved Swedish address. With several Swedish addresses and no preference, shoppers enter the street address, postcode and city themselves. Guests can enter their contact and delivery details.
+
+**The changes**
+
+Delivery fields stay editable. Checkout saves the submitted details on the order and preserves the original address book entry.
+
+The ticket owner checked that prefilled fields could be edited and verified checkout with multiple addresses.
+
 ## Ticket 26
 
 > $implement ticket 26

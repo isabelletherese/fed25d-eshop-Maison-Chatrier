@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { sql } from "@/lib/db";
 import { deliveryCountryCode } from "@/lib/order-details";
+import { getShopperProfile } from "@/lib/shopper-profile";
 import { getSignedInShopper } from "@/lib/supabase/session";
 import CheckoutForm from "./CheckoutForm";
 import "./checkout.css";
@@ -35,6 +36,7 @@ async function Checkout() {
   await connection();
   const shopper = await getSignedInShopper();
 
+  const profile = shopper ? await getShopperProfile(shopper.id) : undefined;
   const addresses = shopper ? await sql<{
     full_name: string;
     street_address: string;
@@ -51,14 +53,15 @@ async function Checkout() {
   ` : [];
   const [firstAddress] = addresses;
   const address = firstAddress?.is_preferred || addresses.length === 1 ? firstAddress : undefined;
-  const [firstName, ...lastName] = address?.full_name.trim().split(/\s+/) ?? [];
-  const shipping = address && {
+  const fullName = profile?.full_name ?? address?.full_name;
+  const [firstName, ...lastName] = fullName?.trim().split(/\s+/) ?? [];
+  const shipping = {
     firstName,
     lastName: lastName.join(" "),
-    streetAddress: address.street_address,
-    postcode: `${address.postcode.slice(0, 3)} ${address.postcode.slice(3)}`,
-    city: address.city,
-    phoneNumber: address.phone_number ?? "",
+    streetAddress: address?.street_address,
+    postcode: address ? `${address.postcode.slice(0, 3)} ${address.postcode.slice(3)}` : undefined,
+    city: address?.city,
+    phoneNumber: profile?.phone_number ?? address?.phone_number ?? "",
   };
 
   return (

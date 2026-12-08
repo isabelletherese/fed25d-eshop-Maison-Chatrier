@@ -186,14 +186,22 @@ Show the account email and saved name and phone in checkout. Prefill the deliver
 
 ### Acceptance criteria
 
-- [ ] With one saved Swedish address, checkout shows the available profile and address fields. With multiple Swedish addresses, it leaves address fields for the shopper to fill in.
-- [ ] Guests can enter all applicable details. Editing prefilled delivery details keeps the original address book record and saves the submitted details on the order.
+- [x] With one saved Swedish address, checkout shows the available profile and address fields. With multiple Swedish addresses, it leaves address fields for the shopper to fill in.
+- [x] Guests can enter all applicable details. Editing prefilled delivery details keeps the original address book record and saves the submitted details on the order.
 
 ### Done when
 
-- [ ] **Vitest against the dev server.** Fetch checkout with isolated profile and address fixtures for one and multiple Swedish addresses and as a guest. Check rendered values. Verify that submitted edits appear on an order and leave the saved address intact.
-- [ ] **Manual verification.** Compare signed-in and guest checkout with the checkout mockup and use the form to edit a prefilled address.
-- [ ] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+- [x] **Vitest against the dev server.** Fetch checkout with isolated profile and address fixtures for one and multiple Swedish addresses and as a guest. Check rendered values. Verify that submitted edits appear on an order and leave the saved address intact.
+- [x] **Manual verification.** Compare signed-in and guest checkout with the checkout mockup and use the form to edit a prefilled address.
+- [x] Observe the integration test fail with the covered behavior temporarily broken, restore it, and verify it passes. Record `npm test`, `npm run build`, and `npm run lint` output and browser check steps. For UI changes, compare desktop and mobile with the applicable mockups and document any approved deviations.
+
+### Verification
+
+- Checkout and address book integration tests against the dev server with the Stripe stub reported `Test Files 2 passed (2)` and `Tests 12 passed (12)`. The new test initially received the address book recipient's last name where it expected the profile last name. It passed after the fix and verified that the submitted street address was saved on the order and the address book kept the original.
+- The full `npm test` run with local Stripe and Resend stubs reported `Tests 5 failed | 43 passed | 5 skipped (53)`. The failures were in registration, email change, and product availability. The collection hooks timed out.
+- `npm run lint` and TypeScript passed. `npm run build` reported `Compiled successfully` and `Generating static pages using 9 workers (26/26)` in an isolated copy using Turbopack worker threads.
+- To check by hand, add an item to the bag and open checkout as a guest. Then sign in with a saved profile and one Swedish address. Check the email, name, phone and address, and edit the street field. Add a second Swedish address and clear the preferred address. The street, postcode and city should start blank, and any saved profile details should still appear. The owner verified editability and the multiple-address case. Chrome checks covered guest and signed-in checkout at 1440 px and 390 px.
+- Compared checkout with the desktop mockup. On mobile the fields stack and the summary sits below the form. The existing checkout uses Sweden, SEK and Stripe Embedded Checkout. The existing footer, promotional code control and delivery indicator also differ from the mockup. Ticket 25 changes the field defaults.
 
 ## 26: Recover interrupted or expired payment sessions
 
