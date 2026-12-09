@@ -1,20 +1,19 @@
 import postgres from "postgres";
-import { afterAll, expect, test } from "vitest";
+import { afterAll, afterEach, expect, test } from "vitest";
 
 const baseUrl = process.env.TEST_BASE_URL || "http://localhost:3000";
-const email = `test-registration-${crypto.randomUUID()}@example.com`;
-const duplicateEmail = `test-registration-duplicate-${crypto.randomUUID()}@example.com`;
-const password = "Maison-test-password-42";
+const email = process.env.TEST_REGISTRATION_EMAIL?.trim().toLowerCase() ?? "";
+const password = `Maison-test-${crypto.randomUUID()}`;
 const sql = postgres(process.env.DATABASE_URL!, { prepare: false });
+let createdUserId: string | undefined;
 
-afterAll(async () => {
-  try {
-    await sql`delete from auth.users where email = ${email}`;
-    await sql`delete from auth.users where email = ${duplicateEmail}`;
-  } finally {
-    await sql.end();
-  }
+afterEach(async () => {
+  if (!createdUserId) return;
+  await sql`delete from auth.users where id = ${createdUserId} and email = ${email}`;
+  createdUserId = undefined;
 });
+
+afterAll(() => sql.end());
 
 function submit(path: string, address = email) {
   return fetch(new URL(path, baseUrl), {
@@ -24,16 +23,20 @@ function submit(path: string, address = email) {
   });
 }
 
-test("A1 shows a clear error for a previously registered email", async () => {
-  const registration = await submit("/api/auth/sign-up", duplicateEmail);
+async function registerTestUser() {
+  if (!email) throw new Error("Set TEST_REGISTRATION_EMAIL to an unused address accepted by Supabase Auth.");
+
+  const [existing] = await sql`select id from auth.users where lower(email) = ${email}`;
+  if (existing) throw new Error("TEST_REGISTRATION_EMAIL already belongs to a Supabase Auth user.");
+
+  const registration = await submit("/api/auth/sign-up");
   expect(registration.status).toBe(202);
 
-  const duplicate = await submit("/api/auth/sign-up", duplicateEmail.toUpperCase());
-  expect(duplicate.status).toBe(400);
-  expect(await duplicate.json()).toEqual({
-    error: "An account with this email already exists. Please sign in.",
-  });
-});
+  const [user] = await sql<{ id: string }[]>`select id from auth.users where email = ${email}`;
+  expect(user).toBeDefined();
+  createdUserId = user.id;
+  return registration;
+}
 
 test("A1 rejects an invalid email confirmation link", async () => {
   const response = await fetch(new URL("/api/auth/confirm?token_hash=invalid", baseUrl), {
@@ -44,9 +47,14 @@ test("A1 rejects an invalid email confirmation link", async () => {
 });
 
 test("A1 registers, requires email confirmation, and carries checkout through sign-in", async () => {
-  const registration = await submit("/api/auth/sign-up");
-  expect(registration.status).toBe(202);
+  const registration = await registerTestUser();
   expect(await registration.json()).toEqual({ message: "Check your email to confirm your account." });
+
+  const duplicate = await submit("/api/auth/sign-up", email.toUpperCase());
+  expect(duplicate.status).toBe(400);
+  expect(await duplicate.json()).toEqual({
+    error: "An account with this email already exists. Please sign in.",
+  });
 
   const unconfirmed = await submit("/api/auth/sign-in");
   expect(unconfirmed.status).toBe(401);

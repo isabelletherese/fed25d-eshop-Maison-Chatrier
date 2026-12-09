@@ -157,14 +157,15 @@ test("O2 rejects missing delivery fields and leaves stock intact when a size run
 test("O2 and O3 save a guest gift order and limit confirmation to its browser", async () => {
   const contactEmail = `${slug}-guest@example.com`;
   const giftNote = "Happy birthday!";
+  const count = sessions.length;
   const foreignDelivery = await place([{ productSizeId: mediumId, quantity: 1 }],
     { ...address, contactEmail, countryCode: "FR" }, "");
   expect(foreignDelivery.status).toBe(400);
   expect(await foreignDelivery.json()).toEqual({ error: "We only deliver within Sweden." });
   expect(await sql`select id from orders where full_name = ${fullName}`).toHaveLength(0);
+  expect(sessions).toHaveLength(count);
   expect(await sql`select stock from product_sizes where id = ${mediumId}`).toEqual([{ stock: 1 }]);
   const items = [{ productSizeId: mediumId, quantity: 1 }];
-  const count = sessions.length;
   const [response, conflict] = (await Promise.all([
     place(items, { ...address, contactEmail, isGift: true, giftNote }, ""),
     place(items, { ...address, contactEmail, isGift: true, giftNote }, ""),

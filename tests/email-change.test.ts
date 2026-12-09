@@ -4,14 +4,14 @@ import { afterAll, expect, test } from "vitest";
 const baseUrl = process.env.TEST_BASE_URL || "http://localhost:3000";
 const endpoint = new URL("/api/account/email-change", baseUrl);
 const sql = postgres(process.env.DATABASE_URL!, { prepare: false });
-const fixture = `test-email-change-${crypto.randomUUID()}`;
-const email = `${fixture}@example.com`;
-const newEmail = `${fixture}-new@example.com`;
-const password = "Maison-test-password-42";
+const email = process.env.TEST_REGISTRATION_EMAIL?.trim().toLowerCase() ?? "";
+const newEmail = process.env.TEST_EMAIL_CHANGE_EMAIL?.trim().toLowerCase() ?? "";
+const password = `Maison-test-${crypto.randomUUID()}`;
+let createdUserId: string | undefined;
 
 afterAll(async () => {
   try {
-    await sql`delete from auth.users where email in (${email}, ${newEmail})`;
+    if (createdUserId) await sql`delete from auth.users where id = ${createdUserId}`;
   } finally {
     await sql.end();
   }
@@ -37,11 +37,19 @@ test("A5 rejects an invalid email change confirmation", async () => {
 });
 
 test("A5 keeps the current email visible while a change is pending", async () => {
+  if (!email || !newEmail || email === newEmail) {
+    throw new Error("Set TEST_REGISTRATION_EMAIL and TEST_EMAIL_CHANGE_EMAIL to two distinct unused addresses accepted by Supabase Auth.");
+  }
+  const [existing] = await sql`select id from auth.users where lower(email) in (${email}, ${newEmail})`;
+  if (existing) throw new Error("An email-change test address already belongs to a Supabase Auth user.");
+
   const registration = await post(new URL("/api/auth/sign-up", baseUrl), { email, password });
   expect(registration.status).toBe(202);
-  const [user] = await sql<{ confirmation_token: string }[]>`
-    select confirmation_token from auth.users where email = ${email}
+  const [user] = await sql<{ id: string; confirmation_token: string }[]>`
+    select id, confirmation_token from auth.users where email = ${email}
   `;
+  expect(user).toBeDefined();
+  createdUserId = user.id;
   if (user.confirmation_token) {
     const link = new URL("/api/auth/confirm", baseUrl);
     link.searchParams.set("token_hash", user.confirmation_token);
@@ -73,7 +81,7 @@ test("A5 keeps the current email visible while a change is pending", async () =>
   expect(accountHtml).not.toContain(newEmail);
 
   const [change] = await sql<{ email_change_token_current: string; email_change_token_new: string }[]>`
-    select email_change_token_current, email_change_token_new from auth.users where email = ${email}
+    select email_change_token_current, email_change_token_new from auth.users where id = ${createdUserId}
   `;
   const tokens = [change.email_change_token_current, change.email_change_token_new].filter(Boolean);
   expect(tokens.length).toBeGreaterThan(0);

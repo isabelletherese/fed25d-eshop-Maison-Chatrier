@@ -72,6 +72,8 @@ Lint passed. Turbopack could not bind a local worker port during the build. Brow
 
 - The npm run build didn't work through Codex and caused the Turbopack to fail. Made it manually through a new terminal succsesfully.
 
+- Invalid or expired links for registration and email changes now return HTTP 400 with “Invalid or expired confirmation link.” The registration test reproduced the incorrect success message before the fix. Both targeted integration tests and lint passed after the fix. Turbopack could not open a local worker port, and the Webpack build passed. To check in the browser, open `/api/auth/confirm?token_hash=invalid` on localhost and verify the error message. The browser check is pending.
+
 ## Ticket 06
 
 > $implement ticket 06

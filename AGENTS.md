@@ -43,7 +43,7 @@ The stakeholder fixed these requirements. Don't ask about them, and don't change
 - The test goes through what the ticket built: its Route Handler when it has one, otherwise its page, fetched by URL and checked for the status and what it shows. Never add code, like an extra Route Handler, only so there is something to test
 - Vitest doesn't read `.env` by itself: `vitest.config.ts` loads it with `loadEnv` from `vite`, so no extra library is needed and no key is written in a test
 - The tests use the same database as the app, so they only touch rows they made themselves: named `test-…`, created in the test, and removed in `afterAll`. A test never changes or deletes the shop's own data, and never empties a table. To test a delete, the test first creates the row it deletes
-- One customer account is made by hand in Supabase (_Authentication → Users → Add user_, with _Auto Confirm User_), with its email and password in `.env` as `TEST_USER_EMAIL` and `TEST_USER_PASSWORD`. Tests that need a login use it. A test that registers a new account names it `test-…@example.com`, and removes it in `afterAll` with `` sql`delete from auth.users where email = ${email}` ``, so no secret key is needed
+- Tests that need an existing login use the Supabase customer account configured as `TEST_USER_EMAIL` and `TEST_USER_PASSWORD` in `.env`. For manual checks, group members can use their own accounts. For a test that registers a new account, use an address reserved for that run and accepted by Supabase Auth. Remove only the account created by that run in `afterAll` with `` sql`delete from auth.users where email = ${email}` ``.
 
 ## Look
 

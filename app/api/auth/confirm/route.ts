@@ -4,8 +4,7 @@ import { authRequest, SESSION_COOKIE } from '@/lib/supabase/session';
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const tokenHash = searchParams.get('token_hash');
-  const invalidLink =
-    'Registration successful. Please return to homepage and sign in.';
+  const invalidLink = 'Invalid or expired confirmation link.';
   if (!tokenHash) return new Response(invalidLink, { status: 400 });
 
   const emailChange = searchParams.get('type') === 'email_change';
