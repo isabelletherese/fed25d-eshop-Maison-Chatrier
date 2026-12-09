@@ -42,6 +42,8 @@ erDiagram
         text category
         text color
         text fit_description
+        text details_composition
+        text care_craftsmanship
         text[] photo_paths
         integer price_ore
         integer collection_position
@@ -98,6 +100,7 @@ erDiagram
 
 - `AUTH_USERS` shows the referenced fields of Supabase Auth's managed `auth.users` table.
 - Product category is outerwear, tops, or trousers. Each product has at least one photo.
+- `products.details_composition` and `products.care_craftsmanship` are optional text fields. Use the existing unavailable message for a missing or blank value in either field. New database setups include both columns. Existing Supabase values are preserved.
 - Collection position is unique and determines the default display order.
 - Product ID and size are unique together. Size is XS, S, M, or L, and stock is zero or greater.
 - Prices are stored as integer öre and are zero or greater. Order item quantity is greater than zero.
