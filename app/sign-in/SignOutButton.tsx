@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export default function SignOutButton() {
+export default function SignOutButton({ className = "underline" }: { className?: string }) {
   const [error, setError] = useState(false);
 
   async function signOut() {
@@ -20,7 +20,7 @@ export default function SignOutButton() {
 
   return (
     <>
-      <button type="button" onClick={signOut} className="underline">Sign out</button>
+      <button type="button" onClick={signOut} className={className}>Sign out</button>
       {error && <p role="alert">Could not sign out. Please try again.</p>}
     </>
   );

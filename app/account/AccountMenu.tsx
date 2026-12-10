@@ -7,6 +7,7 @@ const links = [
   { href: "/account/personal-details", label: "Personal details" },
   { href: "/account/address-book", label: "Address book" },
 ];
+const menuItemClassName = "px-5 py-4 hover:underline";
 
 export default function AccountMenu({ currentPath }: { currentPath: string }) {
   return (
@@ -18,12 +19,12 @@ export default function AccountMenu({ currentPath }: { currentPath: string }) {
           aria-current={currentPath === href ? "page" : undefined}
           className={currentPath === href
             ? "border-l-2 border-[#532632] bg-[#ebe9e1] px-5 py-4 text-[#532632]"
-            : "px-5 py-4 hover:underline"}
+            : menuItemClassName}
         >
           {label}
         </Link>
       ))}
-      <div className="px-5 py-4 text-left"><SignOutButton /></div>
+      <SignOutButton className={`${menuItemClassName} cursor-pointer text-left`} />
     </nav>
   );
 }
