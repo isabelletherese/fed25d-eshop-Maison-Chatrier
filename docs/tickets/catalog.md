@@ -756,6 +756,31 @@ Tell the story of how a garment takes shape on a public editorial page. Use two 
 - [ ] Fetch the destination and Home and check the editorial copy, images, and both links. In the browser, compare the entry feature and footer with Home and check image and text placement on desktop and mobile.
 - [ ] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
 
+### Verification
+
+- At 1440 px in Chrome, compared Home with the mockup. The atelier image sits on the left of the pale panel, with the eyebrow, serif heading, copy and arrow link on the right, before the service strip. The ticket calls for an illustrative placeholder photo, reused on Savoir-faire. The mockup's New perspectives section and other footer groups are outside this ticket's scope. **Our story** under **The Maison** is tracked in ticket 36.
+- Followed **Inside the atelier** on desktop and **Savoir-faire** under **The Maison** in the footer on mobile to `/savoir-faire`. Both editorial photos loaded. At 1440 px, the worktable image appeared to the left of its text and the stitching image to the right of its text. At 390 px, each image appeared above its text. Home also placed its image first at 390 px.
+- Before implementation, the C4 tests failed on the 404 and the missing Home photo. After implementation, both URLs returned HTTP 200 and the tests passed with the copy, photo references and links present.
+
+```text
+> npm test
+Test Files  9 failed | 8 passed | 1 skipped (18)
+     Tests  11 failed | 33 passed | 20 skipped (64)
+
+> npm run build
+Turbopack: binding to a port failed with Operation not permitted
+
+> npm run build -- --webpack
+Compiled successfully
+Finished TypeScript
+Generating static pages (27/27)
+
+> npm run lint
+> eslint
+```
+
+The two C4 tests and three Home tests passed. Lint and typechecking passed. The full suite reported failures outside the changed flows, so the overall completion checkbox is open.
+
 ## 36: Open Our story from Collection and the main navigation
 
 **Owner:** Catalog **User stories:** C5 **Blocked by:** nothing
