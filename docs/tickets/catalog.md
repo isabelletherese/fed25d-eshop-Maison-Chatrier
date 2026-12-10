@@ -745,16 +745,16 @@ Tell the story of how a garment takes shape on a public editorial page. Use two 
 
 ### Acceptance criteria
 
-- [ ] Open **Inside the atelier** on Home or **Savoir-faire** under **The Maison** in the footer and arrive at `/savoir-faire`. The Home feature follows the Home mockup and reuses the worktable image from the destination.
-- [ ] Read short English sections on materials, patternmaking, sewing, and finishing. See two photorealistic illustrative images in the boutique's muted palette, one of an atelier worktable and one of fabric and stitching.
-- [ ] See image and text side by side on desktop and stacked with the image first on mobile.
+- [x] Open **Inside the atelier** on Home or **Savoir-faire** under **The Maison** in the footer and arrive at `/savoir-faire`. The Home feature follows the Home mockup and reuses the worktable image from the destination.
+- [x] Read short English sections on materials, patternmaking, sewing, and finishing. See two photorealistic illustrative images in the boutique's muted palette, one of an atelier worktable and one of fabric and stitching.
+- [x] See image and text side by side on desktop and stacked with the image first on mobile.
 
 ### Done when
 
 - [ ] Every criterion passes, checked by hand, and the tests, lint, and build pass.
-- [ ] Run Vitest against the dev server. Check HTTP 200 on the expected pages and see the integration test fail once with the relevant behavior broken, then pass after restoring it.
-- [ ] Fetch the destination and Home and check the editorial copy, images, and both links. In the browser, compare the entry feature and footer with Home and check image and text placement on desktop and mobile.
-- [ ] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
+- [x] Run Vitest against the dev server. Check HTTP 200 on the expected pages and see the integration test fail once with the relevant behavior broken, then pass after restoring it.
+- [x] Fetch the destination and Home and check the editorial copy, images, and both links. In the browser, compare the entry feature and footer with Home and check image and text placement on desktop and mobile.
+- [x] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
 
 ### Verification
 
