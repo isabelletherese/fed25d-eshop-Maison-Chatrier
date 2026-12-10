@@ -23,7 +23,6 @@ export default function AccountMenu({ currentPath }: { currentPath: string }) {
           {label}
         </Link>
       ))}
-      <button type="button" disabled className="px-5 py-4 text-left text-stone-600">Wishlist</button>
       <div className="px-5 py-4 text-left"><SignOutButton /></div>
     </nav>
   );

@@ -209,9 +209,9 @@ As a shopper, I want to see the boutique’s delivery, returns, and assistance i
 
 ## Out of scope
 
-Real payments and fulfillment, shipping fees and delivery options, order confirmation emails, password reset, choosing saved addresses in checkout, default addresses, custom address labels, checkout autofill from the personal profile, wishlists, and an admin panel.
+Real payments and fulfillment, shipping fees and delivery options, order confirmation emails, password reset, choosing saved addresses in checkout, default addresses, custom address labels, checkout autofill from the personal profile, and an admin panel.
 
-My account defers Wishlist and Manage your details until their features are available. Links from the contact and care sections are deferred until those destinations exist.
+My account defers Manage your details until the feature is available. Links from the contact and care sections are deferred until those destinations exist.
 
 ## Open questions
 
@@ -220,11 +220,9 @@ None for stage 1. Catalog chooses the launch garments, prices, photos, fit descr
 ## To add in a new grill-me
 
 Footer
-Wishlist-page
 Contact-form
 Ta bort piece från shopping bag
 Lägg till tillbaka knapp på product details
-Implementera wishlist
 Implementera fler collections?
 Sign in i footer ska inte synas när man är inloggad?
 Skapa komponent på HomePage & ShoppingBag med complimentary delivery, thoughtful returns och personal assistance
@@ -378,7 +376,7 @@ Apply the existing Vitest and browser verification rules to the new behavior.
 
 ### Out of scope
 
-Live payments and fulfillment, shipping fees and delivery options, password reset, an address picker for multiple saved addresses, restoring checkout fields after authentication, custom address labels, wishlists, and an admin panel.
+Live payments and fulfillment, shipping fees and delivery options, password reset, an address picker for multiple saved addresses, restoring checkout fields after authentication, custom address labels, and an admin panel.
 
 ### Open questions
 

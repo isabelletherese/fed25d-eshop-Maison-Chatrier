@@ -44,7 +44,7 @@ Let visitors register, confirm their email, and sign in. Preserve the checkout d
 - [x] Register and see a prompt to check email. Confirm the address using the email link, then sign in with the registered credentials.
 - [x] Try to sign in before confirming the email and see a message to confirm it first.
 - [x] Try to register with an email address that is already registered and see “An account with this email already exists. Please sign in.”
-- [ ] Start registration with checkout as the return destination and verify the confirmation flow preserves it.
+- [x] Start registration with checkout as the return destination and verify the confirmation flow preserves it.
 
 ### Done when
 
@@ -121,7 +121,7 @@ In the browser, open `/sign-in?returnTo=/checkout` and select **Create an accoun
 
 ### What to build
 
-Give signed-in shoppers a private account overview based on the My account mockup. Show the account email, available delivery details from the latest own order, and a preview of recent purchases. Use the existing order history rules for ownership, totals, and statuses. The profile, address book, and wishlist controls are deferred. Keep the contact and care sections as text until their destinations exist.
+Give signed-in shoppers a private account overview based on the My account mockup. Show the account email, available delivery details from the latest own order, and a preview of recent purchases. Use the existing order history rules for ownership, totals, and statuses. The profile and address book controls are deferred. Keep the contact and care sections as text until their destinations exist.
 
 ### Acceptance criteria
 
@@ -141,7 +141,7 @@ Give signed-in shoppers a private account overview based on the My account mocku
 ### Verification notes
 
 - The account page uses the shared storefront header and footer. The overview keeps the sidebar and two profile cards from the mockup. On mobile, the menu comes before the profile, and the cards stack.
-- The sidebar shows Personal details, Address book, and Wishlist as unavailable controls. Both profile cards show an unavailable Edit control. Manage your details remains deferred. Contact and care remain text. The shipping card is titled **Last shipping address** and the purchases use stored order IDs, current demo statuses, and SEK totals.
+- The sidebar shows Personal details and Address book as unavailable controls. Both profile cards show an unavailable Edit control. Manage your details remains deferred. Contact and care remain text. The shipping card is titled **Last shipping address** and the purchases use stored order IDs, current demo statuses, and SEK totals.
 - To check in the browser, select **Account** while signed out, then sign in and confirm the account page opens. Use a shopper with no orders to check the welcome and empty sections. With orders, compare the account email and latest delivery details, open **View order**, and check both history links. Resize to mobile, then sign out and revisit `/account`. Start sign-in from checkout and confirm it returns to `/checkout`.
 
 - `npm test -- --maxWorkers=1` against the running dev server reported 34 passed, 9 failed, and 20 skipped. All tests in `tests/order-history.test.ts` and `tests/auth.test.ts` passed, including the empty-account check that previously hit Supabase's email rate limit. Failures covered registration, email change, product availability, and order resend. The collection and Stripe order suites reported missing test configuration for the isolated Algolia index and Stripe test port.
@@ -188,13 +188,13 @@ Add a separate email change form to **Personal details**. Show that a requested 
 
 ### Acceptance criteria
 
-- [ ] Request a change in the separate email form on **Personal details**. See that the change is pending and that the current email is still displayed.
-- [ ] Complete the email confirmation, then sign in with the new address. See it on **Personal details** and **My account**.
+- [x] Request a change in the separate email form on **Personal details**. See that the change is pending and that the current email is still displayed.
+- [x] Complete the email confirmation, then sign in with the new address. See it on **Personal details** and **My account**.
 - [x] Request an address that is already in use. See a clear error and verify that the current address stays the same.
 
 ### Done when
 
-- [ ] Verify every criterion by hand, including the email confirmation and sign-in with the new address.
+- [x] Verify every criterion by hand, including the email confirmation and sign-in with the new address.
 - [ ] In Vitest, use a test-created shopper to verify that `POST /api/account/email-change` accepts a change request, that the pages still show the current address before confirmation, and that a request for an address already in use is rejected. Observe a test fail with the covered behavior broken, then restore it and verify it passes.
 - [ ] Record passing results for `npm test`, `npm run build`, and `npm run lint`, and explain how to verify the ticket in the browser.
 
@@ -214,7 +214,7 @@ With **Secure email change** enabled, open the links sent to both addresses. The
 
 Use a disposable shopper with inboxes you can access. Open **Personal details**, request a change, and reload to check the pending message and original address. Complete the confirmation, sign in with the new address, and check both account pages. Also request an address in use and check the error and unchanged address.
 
-Chrome verified the separate form, the current address, and rejection of an address in use at mobile width. The sign-in requirement failed with a temporary HTTP 403 and passed with HTTP 401 restored. The invalid confirmation test passed. The full email change test stopped during test account registration with HTTP 400. The live template has not been configured or verified in this run. Follow up in ticket 15.
+Chrome verified the separate form, the current address, and rejection of an address in use at mobile width. The sign-in requirement failed with a temporary HTTP 403 and passed with HTTP 401 restored. The invalid confirmation test passed. The full email change test stopped during test account registration with HTTP 400. A later targeted run passed all three A5 integration tests. The owner confirmed the browser flow through email confirmation and sign-in with the new address.
 
 ## 15: Verify account flows after Supabase email sending resumes
 
@@ -226,21 +226,27 @@ Run the account checks that depend on Supabase sending confirmation emails or on
 
 ### Acceptance criteria
 
-- [ ] **05 · Registration in the browser.** Register from `/sign-up` and see the prompt to check email. Try signing in before confirmation and see the confirmation reminder. Open the received link and sign in with the new account.
-- [ ] **05 · Return to checkout in the browser.** With an item in the bag, start registration from `/sign-in?returnTo=/checkout` using another fresh address. Open the confirmation link, sign in, and verify that checkout opens with the bag intact.
-- [ ] **05 · Registration in Vitest.** After the Supabase Auth email quota resets, run `npm test -- tests/registration.test.ts` with `TEST_REGISTRATION_EMAIL` set. Verify duplicate registration, HTTP 401 before confirmation, and checkout return after confirmation using the same new account.
-- [ ] **12 · No orders.** With a newly confirmed shopper who has no orders or saved profile, open `/account` and verify **Welcome back.**, **No shipping address yet.**, and empty **Previous purchases**. Open `/orders` and verify the empty history. Rerun the new-shopper test in `tests/order-history.test.ts`.
-- [ ] **13 · Personal details in the browser.** Before placing an order or saving a profile, verify that `/account/personal-details` shows the account email and blank name and phone fields.
-- [ ] **13 · Profile in Vitest.** When Supabase accepts new test registrations again, run `npm test -- tests/personal-details.test.ts`. Verify blank fields before the first order, prefill from the latest own order, saved values on both account pages, rejection of a blank name without changing the saved values, clearing the phone, and preservation of the original order details.
-- [ ] **14 · Email change after implementation.** In the browser, request a change, verify that the current address stays visible while confirmation is pending, then complete confirmation and sign in with the new address. Verify it on both account pages. Run the ticket 14 integration tests for request acceptance, the unchanged address before confirmation, and rejection of an address already in use.
-- [ ] **14 · Email change in Vitest.** Once the Supabase Auth email quota has room for registration and the change emails, run `npm test -- tests/email-change.test.ts` with `TEST_REGISTRATION_EMAIL` and `TEST_EMAIL_CHANGE_EMAIL` set to distinct unused addresses. Verify that the current address stays visible until confirmation and that sign-in works with the new address afterward.
-- [ ] **17 · Address ownership.** Once Supabase accepts new sign-ups again, rerun the two-shopper test in `tests/address-book.test.ts`. After the second test shopper is registered and confirmed, verify their address book omits the first shopper's address and both edit and delete return HTTP 404. Verify the first shopper still sees the address.
+- [x] **05 · Registration in the browser.** Register from `/sign-up` and see the prompt to check email. Try signing in before confirmation and see the confirmation reminder. Open the received link and sign in with the new account.
+- [x] **05 · Return to checkout in the browser.** With an item in the bag, start registration from `/sign-in?returnTo=/checkout` using another fresh address. Open the confirmation link, sign in, and verify that checkout opens with the bag intact.
+- [x] **05 · Registration in Vitest.** After the Supabase Auth email quota resets, run `npm test -- tests/registration.test.ts` with `TEST_REGISTRATION_EMAIL` set. Verify duplicate registration, HTTP 401 before confirmation, and checkout return after confirmation using the same new account.
+- [x] **12 · No orders.** With a newly confirmed shopper who has no orders or saved profile, open `/account` and verify **Welcome back.**, **No shipping address yet.**, and empty **Previous purchases**. Open `/orders` and verify the empty history. Rerun the new-shopper test in `tests/order-history.test.ts`.
+- [x] **13 · Personal details in the browser.** Before placing an order or saving a profile, verify that `/account/personal-details` shows the account email and blank name and phone fields.
+- [x] **13 · Profile in Vitest.** When Supabase accepts new test registrations again, run `npm test -- tests/personal-details.test.ts`. Verify blank fields before the first order, prefill from the latest own order, saved values on both account pages, rejection of a blank name without changing the saved values, clearing the phone, and preservation of the original order details.
+- [x] **14 · Email change after implementation.** In the browser, request a change, verify that the current address stays visible while confirmation is pending, then complete confirmation and sign in with the new address. Verify it on both account pages. Run the ticket 14 integration tests for request acceptance, the unchanged address before confirmation, and rejection of an address already in use.
+- [x] **14 · Email change in Vitest.** Once the Supabase Auth email quota has room for registration and the change emails, run `npm test -- tests/email-change.test.ts` with `TEST_REGISTRATION_EMAIL` and `TEST_EMAIL_CHANGE_EMAIL` set to distinct unused addresses. Verify that the current address stays visible until confirmation and that sign-in works with the new address afterward.
+- [x] **17 · Address ownership.** Once Supabase accepts new sign-ups again, rerun the two-shopper test in `tests/address-book.test.ts`. After the second test shopper is registered and confirmed, verify their address book omits the first shopper's address and both edit and delete return HTTP 404. Verify the first shopper still sees the address.
 
 ### Done when
 
 - [ ] Record the browser and Vitest results against tickets 05, 12, 13, 14, and 17. Update the original checkboxes when their full criteria are verified.
 - [ ] Run `npm test`, `npm run build`, and `npm run lint`. Record the results, including any remaining failures and the ticket they belong to. The known catalogue image assertion is tracked separately from these account checks.
 - [ ] **16 and 17 · Full-suite follow-up.** After the email-dependent checks pass, use the passing full `npm test` result to close the test-suite verification item in both tickets. The three address-book tests using the existing shopper already passed. The catalogue image failure is tracked separately.
+
+### Verification notes
+
+- The separate localhost runs passed A1 registration and all three A5 email-change tests. Earlier runs also passed the empty-account, profile, and two-shopper address ownership checks. The owner confirmed the browser checks for registration, checkout return with the bag intact, empty account and profile fields, and email change using the confirmation emails.
+- On December 10, `npm test -- --maxWorkers=1` used an isolated dev server with local Stripe, Resend, and stock-sync stubs and a fresh Algolia test index. Vitest reported 42 passed, 8 failed, and 12 skipped. All six A8 tests and seven of eight Orders tests passed. Seven failures received HTTP 400 during test-account signup, and the product availability assertion also failed. The collection index rebuild and teardown timed out. The optional paid-stock suite was skipped.
+- `npm run lint` passed. The default `npm run build` failed when Turbopack could not bind a local worker port. `npm run build -- --webpack` passed TypeScript and generated 26 pages.
 
 ## 16: Open the address book and add a shipping address
 

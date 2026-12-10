@@ -82,7 +82,7 @@ Give signed-in shoppers a private order history with links to confirmations. Cal
 ### Verification notes
 
 - The dedicated My orders page adapts the sidebar and Previous purchases cards from the My account mockup. It shows the full order number and SEK totals, and uses the existing storefront header and footer.
-- Profile and address cards, wishlist, and the contact and care sections sit outside this ticket. Ticket 10 owns the sign-out control on My orders. The existing account view provides sign-out for this check.
+- Profile and address cards and the contact and care sections sit outside this ticket. Ticket 10 owns the sign-out control on My orders. The existing account view provides sign-out for this check.
 - The cards show the demo status and placement date. The mockup’s delivery date is omitted because these orders have no actual delivery date.
 - Verified in Chrome at 1440 px and 390 px using disposable orders. Confirmed ownership, newest-first order, order numbers, dates, SEK totals, all four statuses, and the empty state. Clicked the date inside an order card to open its confirmation, returned to My orders, and refreshed after advancing the fixture’s placement time to verify the Processing status. After signing out, opening My orders returned to sign-in.
 - The order history integration test failed when Processing was deliberately replaced with Order placed. It passed after restoring the correct status.
