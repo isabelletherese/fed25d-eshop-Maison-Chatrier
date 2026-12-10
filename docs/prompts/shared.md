@@ -119,6 +119,16 @@ The agent built a private My orders page for signed-in shoppers. It shows their 
 
 **Changes**: The agent adapted the My account mockup and checked the order history in Chrome. The order history test, build, and lint passed. The existing registration test failed.
 
+## Ticket 10: Verify sign-in from checkout and sign-out from My orders
+
+**The answer**
+
+A shopper who signs in from checkout returns to checkout with their bag intact. After signing out, opening **My orders** sends the shopper to sign-in.
+
+**Changes**
+
+We verified both flows in the browser. Three targeted Vitest checks passed against localhost. They covered signing in from checkout, the checkout sign-in link, and the redirect from **My orders** for a signed-out shopper. The redirect check ran as a temporary test.
+
 ## Ticket 11
 
 > $implement ticket 11
@@ -170,6 +180,16 @@ Shoppers can request a new email address from **Personal details**. Their curren
 A separate form shows when a change is pending and gives an error if the address is already in use. After confirmation, the shopper returns to sign-in and can use the new address.
 
 The error for an address already in use was checked in the browser. The Supabase email template still needs to be configured, and the full confirmation flow is listed in ticket 15.
+
+## Ticket 15: Verify account flows after Supabase email sending resumes
+
+**The answer**
+
+We verified that shoppers can confirm a new account, return to checkout with their bag intact, and confirm an email change. We also checked what a new shopper sees before placing an order or saving a profile.
+
+**Changes**
+
+We updated the registration and email-change tests to use addresses that Supabase accepts. The targeted localhost tests passed for registration, email change, an empty account, saving profile details, and keeping saved addresses private. The browser checks were also completed. Lint and the Webpack build passed. The full test suite and the default build still have open issues.
 
 ## Ticket 16
 
