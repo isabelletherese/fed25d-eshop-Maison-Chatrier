@@ -26,13 +26,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <BagLink />
             </div>
           </div>
-          <nav aria-label="Storefront" className="py-3 text-center text-xs uppercase tracking-wide">
+          <nav aria-label="Storefront" className="flex justify-center gap-6 py-3 text-xs uppercase tracking-wide">
             <Link href="/collection" className="hover:underline">Collection</Link>
+            <Link href="/our-story" className="hover:underline">The Maison</Link>
           </nav>
         </header>
         {children}
         <footer className="mt-auto bg-[#ebe9e1] px-5 py-10 sm:px-12">
-          <div className="grid gap-8 sm:grid-cols-4">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
             <div className="sm:col-span-2">
               <Link href="/" className="font-serif text-2xl uppercase">
                 Maison Chatrier
@@ -42,6 +43,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <div className="flex flex-col gap-3 text-xs">
               <h2 className="uppercase tracking-wide">The collection</h2>
               <Link href="/collection" className="hover:underline">Browse the collection</Link>
+            </div>
+            <div className="flex flex-col gap-3 text-xs">
+              <h2 className="uppercase tracking-wide">The Maison</h2>
+              <Link href="/our-story" className="hover:underline">Our story</Link>
+              <Link href="/savoir-faire" className="hover:underline">Savoir-faire</Link>
             </div>
             <div className="flex flex-col gap-3 text-xs">
               <h2 className="uppercase tracking-wide">Your account</h2>

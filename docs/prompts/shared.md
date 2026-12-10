@@ -441,3 +441,31 @@ Guests can select **Sign in or create an account** in the Contact heading or con
 Chrome verified the checkout layout and both Stripe test-card outcomes. When saving failed, the order stayed **Paid**, showed a warning, and kept the previous preferred address.
 
 All four targeted tests, build, and lint passed. Registration returned to checkout with confirmation disabled. The email-confirmation flow still needs a browser check.
+
+## Ticket 34
+
+> $implement ticket 34
+
+**The answer**
+
+The homepage shows the full film edge to edge in 16:9 from 1301 px. At 1300 px and below, the film keeps its existing framing. **Explore the collection** sits at the lower left and the pause control at the lower right. The existing poster appears while the film loads, if the request fails, or when reduced motion is enabled.
+
+**The changes**
+
+I approved the plan, asked to keep the commit as a separate step, and requested a walkthrough of the code. The agent explained how the responsive Tailwind classes give the hero the same aspect ratio as the film. I then asked the agent to commit and push.
+
+Chrome checks covered 390, 1300, 1301, 1440, and 1920 px, playback, the collection link, and the poster states. The homepage test failed on the missing 16:9 rule before the change, then all three homepage tests passed. Lint and typechecking passed. The build passed with Webpack after Turbopack could not bind a local port. The full suite reported 31 passed, 11 failed, and 20 skipped.
+
+## Ticket 35
+
+> $implement ticket 35
+
+**The answer**
+
+Visitors can open `/savoir-faire` from **Inside the atelier** on Home or **Savoir-faire** under **The Maison** in the footer. The page has short English sections on materials, patternmaking, sewing, and finishing, illustrated with two generated photos. Home reuses the worktable photo.
+
+**The changes**
+
+I approved the plan and the shared footer change. After reviewing the layout, I asked to move the second photo to the right of its text at widths that support two columns. From 768 px, the worktable photo sits on the left and the stitching photo on the right. On narrower screens, each photo sits above its text. I asked to include the checklist updates in `catalog.md` when committing and pushing.
+
+The two Savoir-faire integration tests failed before implementation and passed afterward. Chrome checks at 1440 and 390 px covered both links and the image placement. Lint, typechecking, and the Webpack build passed. The full suite reported 33 passed, 11 failed, and 20 skipped. The overall completion box remains open because the full suite still has failures.

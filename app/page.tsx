@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import HeroFilm from "./_components/HeroFilm";
 import ServiceStrip from "./_components/ServiceStrip";
@@ -24,6 +25,33 @@ export default function Home() {
           Maison Chatrier brings precise tailoring and effortless form together
           in pieces made to be lived in, kept, and loved.
         </p>
+      </section>
+      <section
+        aria-labelledby="atelier-title"
+        className="mx-5 mb-10 grid bg-[#ebe9e1] md:grid-cols-[3fr_2fr] lg:mx-[3.4%]">
+        <Image
+          src="/catalog/atelier-worktable.jpg"
+          alt="An artisan working with dark cloth at an atelier worktable"
+          width={1440}
+          height={960}
+          sizes="(min-width: 768px) 56vw, 100vw"
+          className="h-full w-full object-cover"
+        />
+        <div className="flex flex-col justify-center px-6 py-10 md:px-[12%] lg:py-14">
+          <p className="text-[0.625rem] uppercase tracking-wide">The Maison / Savoir-faire</p>
+          <h2 id="atelier-title" className="mt-6 font-serif text-3xl leading-tight lg:mt-10 lg:text-5xl">
+            The hand behind the silhouette.
+          </h2>
+          <p className="mt-3 max-w-sm text-sm leading-snug">
+            From the first line on paper to the final hand-finished seam, every
+            piece begins with a belief: true luxury is felt, not announced.
+          </p>
+          <Link
+            href="/savoir-faire"
+            className="mt-8 self-start text-[0.625rem] uppercase tracking-wide hover:underline lg:mt-14">
+            Inside the atelier <span aria-hidden="true">↗</span>
+          </Link>
+        </div>
       </section>
       <ServiceStrip />
       <section
