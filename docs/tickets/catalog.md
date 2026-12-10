@@ -705,6 +705,32 @@ Let shoppers see the full homepage film above 1300 px while retaining the curren
 - [ ] Fetch the homepage and check the film source, poster, and collection link. In the browser, compare with Home and check framing at 1300, 1301, 1440, and 1920 px and on mobile. Check playback, the poster during loading and failure, and reduced motion.
 - [ ] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
 
+### Verification
+
+- In Chrome DevTools, open Home in responsive mode at 390, 1300, 1301, 1440, and 1920 px. The hero measured 390 × 390 and 1300 × 752 at the narrower widths. At the three wider widths it measured 1301 × 731.81, 1440 × 810, and 1920 × 1080, matching the film's 16:9 ratio within browser rounding.
+- Compared the hero with Home. The ticket uses the existing film and poster with the collection link at bottom left and playback at bottom right. The mockup's campaign text is outside this ticket's approved scope. The atelier feature is tracked in ticket 35.
+- Paused and resumed the muted looping film and followed **Explore the collection** to `/collection`. Verified the poster with reduced motion and with the MP4 request blocked. Under 3G throttling, DevTools confirmed that the poster was assigned while a fresh MP4 request was pending and before the first frame was available.
+- The Home integration test returned HTTP 200 and failed on the missing 16:9 class before the change. All three Home tests passed after the change.
+
+```text
+> npm test
+Test Files  9 failed | 7 passed | 1 skipped (17)
+     Tests  11 failed | 31 passed | 20 skipped (62)
+
+> npm run build
+Turbopack: binding to a port failed with Operation not permitted
+
+> npm run build -- --webpack
+Compiled successfully
+Finished TypeScript
+Generating static pages (26/26)
+
+> npm run lint
+> eslint
+```
+
+Lint and typechecking passed. The full suite reported failures outside the homepage tests.
+
 ## 35: Open Savoir-faire from Home and the footer
 **Owner:** Catalog   **User stories:** C4   **Blocked by:** nothing
 

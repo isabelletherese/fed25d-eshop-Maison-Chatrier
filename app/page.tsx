@@ -7,7 +7,7 @@ export default function Home() {
     <main className="flex-1">
       <section
         aria-label="Maison Chatrier"
-        className="relative isolate aspect-square overflow-hidden bg-ink text-white md:aspect-auto md:min-h-[min(58vw,47rem)]">
+        className="relative isolate aspect-square overflow-hidden bg-ink text-white md:max-[1301px]:aspect-auto md:max-[1301px]:min-h-[min(58vw,47rem)] min-[1301px]:aspect-video">
         <HeroFilm />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-ink/60 to-transparent" />
         <Link

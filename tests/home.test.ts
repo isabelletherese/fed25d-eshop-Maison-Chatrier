@@ -32,13 +32,14 @@ test("C1: the homepage offers a silent looping hero film and a collection link",
   expect(response.status).toBe(200);
 
   const html = await response.text();
-  const hero = html.match(/<main\b[^>]*>\s*<section\b[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? "";
+  const hero = html.match(/<main\b[^>]*>\s*(<section\b[^>]*>[\s\S]*?<\/section>)/)?.[1] ?? "";
   const video = hero.match(/<video\b[^>]*>/)?.[0] ?? "";
 
   expect(hero).toContain('src="/videos/hero-film.mp4"');
   expect(video).toContain('poster="/catalog/home-hero.jpg"');
   expect(video).toContain('loop=""');
   expect(video).toContain('playsInline=""');
+  expect(hero).toContain("min-[1301px]:aspect-video");
   expect(hero).toContain("Explore the collection");
   expect(hero).not.toContain("The art of restraint.");
   expect(hero).not.toContain("A study in silhouette");
