@@ -43,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <div className="flex flex-col gap-3 text-xs">
               <h2 className="uppercase tracking-wide">Client services</h2>
               <Link href="/delivery-and-returns" className="hover:underline">Delivery &amp; returns</Link>
+              <Link href="/care-guide" className="hover:underline">Care guide</Link>
             </div>
             <div className="flex flex-col gap-3 text-xs">
               <h2 className="uppercase tracking-wide">The Maison</h2>

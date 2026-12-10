@@ -85,7 +85,9 @@ async function AccountOverview() {
 
           <section className="mt-10 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-serif text-2xl">A wardrobe made to last.</h2>
-            <p className="text-xs">Discover how to care for your Maison pieces</p>
+            <Link href="/care-guide" className="text-xs hover:underline">
+              Discover how to care for your Maison pieces <span aria-hidden="true">↗</span>
+            </Link>
           </section>
         </div>
 
