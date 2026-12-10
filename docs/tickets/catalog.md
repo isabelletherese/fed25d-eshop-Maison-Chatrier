@@ -836,16 +836,16 @@ Give shoppers one public reference for delivery and returns. Customers can reach
 
 ### Acceptance criteria
 
-- [ ] Reach `/delivery-and-returns` from **Client services** in the footer or from inside the product page's **Delivery & returns** disclosure.
-- [ ] Follow **Complimentary Delivery** or **Thoughtful Returns** on Home and Shopping bag to the matching section of the page.
-- [ ] Read about complimentary shipping within Sweden, signature packaging, and the boutique's stated 30-day return window. See that delivery is limited to Sweden.
+- [x] Reach `/delivery-and-returns` from **Client services** in the footer or from inside the product page's **Delivery & returns** disclosure.
+- [x] Follow **Complimentary Delivery** or **Thoughtful Returns** on Home and Shopping bag to the matching section of the page.
+- [x] Read about complimentary shipping within Sweden, signature packaging, and the boutique's stated 30-day return window. See that delivery is limited to Sweden.
 
 ### Done when
 
-- [ ] Every criterion passes, checked by hand, and the tests, lint, and build pass.
-- [ ] Run Vitest against the dev server. Check HTTP 200 on the expected pages and see the integration test fail once with the relevant behavior broken, then pass after restoring it.
-- [ ] Fetch the destination and the source pages. Check the service copy, matching section anchors, and links. In the browser, follow the links and compare the changed surfaces with Home, Shopping bag, and Product on desktop and mobile.
-- [ ] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
+- [x] Every criterion passes, checked by hand, and the tests, lint, and build pass.
+- [x] Run Vitest against the dev server. Check HTTP 200 on the expected pages and see the integration test fail once with the relevant behavior broken, then pass after restoring it.
+- [x] Fetch the destination and the source pages. Check the service copy, matching section anchors, and links. In the browser, follow the links and compare the changed surfaces with Home, Shopping bag, and Product on desktop and mobile.
+- [x] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
 
 ## 38: Publish the Care guide
 
