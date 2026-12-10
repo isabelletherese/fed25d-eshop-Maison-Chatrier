@@ -118,9 +118,9 @@ async function ProductDetails({ params }: ProductParams) {
           <div className="mt-8 divide-y divide-stone-300 border-t border-stone-300 text-xs">
             {[
               ["Details & composition", "Composition details are currently unavailable."],
-              ["Delivery & returns", "Complimentary delivery. Returns within 30 days."],
+              ["Delivery & returns", "Complimentary delivery. Returns within 30 days.", "/delivery-and-returns"],
               ["Care & craftsmanship", "Care and craftsmanship details are currently unavailable."],
-            ].map(([title, description]) => (
+            ].map(([title, description, href]) => (
               <details key={title} open className="group py-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
                   {title}
@@ -130,6 +130,11 @@ async function ProductDetails({ params }: ProductParams) {
                   </span>
                 </summary>
                 <p className="mt-2 text-stone-600">{description}</p>
+                {href && (
+                  <Link href={href} className="mt-2 inline-block underline underline-offset-2">
+                    Read our delivery and returns terms
+                  </Link>
+                )}
               </details>
             ))}
           </div>
