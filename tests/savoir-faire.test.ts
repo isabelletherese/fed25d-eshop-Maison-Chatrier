@@ -32,7 +32,8 @@ test("C4: Home and The Maison footer link to Savoir-faire", async () => {
   const html = await response.text();
   const main = html.match(/<main\b[^>]*>[\s\S]*?<\/main>/)?.[0] ?? "";
   const footer = html.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0] ?? "";
+  const maisonLinks = footer.match(/>The Maison<\/h2>([\s\S]*?)<\/div>/)?.[1] ?? "";
   expect(main).toMatch(/<img\b[^>]*atelier-worktable\.jpg/);
   expect(main).toMatch(/<a\b[^>]*href="\/savoir-faire"[^>]*>Inside the atelier/);
-  expect(footer).toMatch(/<h2\b[^>]*>The Maison<\/h2>\s*<a\b[^>]*href="\/savoir-faire"[^>]*>Savoir-faire<\/a>/);
+  expect(maisonLinks).toMatch(/<a\b[^>]*href="\/savoir-faire"[^>]*>Savoir-faire<\/a>/);
 });

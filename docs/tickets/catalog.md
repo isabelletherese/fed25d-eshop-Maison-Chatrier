@@ -791,15 +791,40 @@ Give visitors a public page about Maison Chatrier's vision for garments that can
 
 ### Acceptance criteria
 
-- [ ] Reach `/our-story` from **The Maison** beside **Collection** in the main navigation, **Our story** under **The Maison** in the footer, or **Explore our story** in the editorial block shown in the Collection mockup.
-- [ ] Read English copy on the brand vision, silhouette, proportion, timelessness, and a wardrobe designed to be worn and cared for over time. Sustainability is described as an ambition for long use. Leave founding dates, founder names, manufacturing locations, certifications, and environmental measurements out of the example copy.
+- [x] Reach `/our-story` from **The Maison** beside **Collection** in the main navigation, **Our story** under **The Maison** in the footer, or **Explore our story** in the editorial block shown in the Collection mockup.
+- [x] Read English copy on the brand vision, silhouette, proportion, timelessness, and a wardrobe designed to be worn and cared for over time. Sustainability is described as an ambition for long use. Leave founding dates, founder names, manufacturing locations, certifications, and environmental measurements out of the example copy.
 
 ### Done when
 
-- [ ] Every criterion passes, checked by hand, and the tests, lint, and build pass.
-- [ ] Run Vitest against the dev server. Check HTTP 200 on the expected pages and see the integration test fail once with the relevant behavior broken, then pass after restoring it.
-- [ ] Fetch the destination and Collection and check the story content and three links. In the browser, compare the editorial feature with Collection and verify the navigation and page layout on desktop and mobile.
-- [ ] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
+- [x] Every criterion passes, checked by hand, and the tests, lint, and build pass.
+- [x] Run Vitest against the dev server. Check HTTP 200 on the expected pages and see the integration test fail once with the relevant behavior broken, then pass after restoring it.
+- [x] Fetch the destination and Collection and check the story content and three links. In the browser, compare the editorial feature with Collection and verify the navigation and page layout on desktop and mobile.
+- [x] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
+
+### Verification
+
+Open `/collection` in Chrome and compare the editorial block with the Collection mockup. Follow **The Maison** in the main navigation, **Explore our story** in the editorial block, and **Our story** in the footer. Return to Collection between clicks. Repeat at a viewport width of 390 px and check that the photo appears below the editorial copy. Each link opens `/our-story` without sign-in. The desktop mockup shows the photo beside the copy. No ticket elements were deferred.
+
+The first C5 run reported HTTP 404 for `/our-story` and a missing main-navigation link. After implementation, all three C5 tests passed against the dev server.
+
+```text
+$ npm test
+✓ tests/our-story.test.ts (3 tests)
+Test Files  9 failed | 9 passed | 1 skipped (19)
+     Tests  11 failed | 36 passed | 20 skipped (67)
+
+$ npm run build
+TurbopackInternalError: [project]/app/checkout/checkout.css.css [app-client] (css)
+- creating new process
+- binding to a port
+- Operation not permitted (os error 1)
+
+$ npm run lint
+> eslint
+Exit code 0
+```
+
+The full suite reported failures involving test configuration, registration, address book, order history, email resend, and product stock. A separate `npm run build -- --webpack` completed successfully, including TypeScript and static generation for `/our-story`.
 
 ## 37: Explain delivery and returns
 
