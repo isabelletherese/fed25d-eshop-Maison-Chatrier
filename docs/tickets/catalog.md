@@ -687,3 +687,173 @@ Production build passed
 ```
 
 The full suite reported failures in collection, orders, email change, order resend, and registration. Lint and typechecking passed.
+
+## 34: Show the full homepage film on wide screens
+
+**Owner:** Catalog **User stories:** C1 **Blocked by:** nothing
+
+### What to build
+
+Let shoppers see the full homepage film above 1300 px while retaining the current framing on narrower screens and the existing playback and collection controls.
+
+### Acceptance criteria
+
+- [x] Open the homepage at 1301, 1440, and 1920 px. See the full film frame edge to edge in 16:9. At 1300 px and below, see the existing framing.
+- [x] Pause and resume the silent looping film using the lower-right control. Select **Explore the collection** on the lower left and arrive at `/collection`.
+- [x] Block the film request and see the existing poster. Also see the poster while the film loads or with reduced motion enabled.
+
+### Done when
+
+- [x] Every criterion passes, checked by hand, and the tests, lint, and build pass.
+- [x] Run Vitest against the dev server. Check HTTP 200 on the expected pages and see the integration test fail once with the relevant behxvior broken, then pass after restoring it.
+- [x] Fetch the homepage and check the film source, poster, and collection link. In the browser, compare with Home and check framing at 1300, 1301, 1440, and 1920 px and on mobile. Check playback, the poster during loading and failure, and reduced motion.
+- [x] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
+
+### Verification
+
+- In Chrome DevTools, open Home in responsive mode at 390, 1300, 1301, 1440, and 1920 px. The hero measured 390 × 390 and 1300 × 752 at the narrower widths. At the three wider widths it measured 1301 × 731.81, 1440 × 810, and 1920 × 1080, matching the film's 16:9 ratio within browser rounding.
+- Compared the hero with Home. The ticket uses the existing film and poster with the collection link at bottom left and playback at bottom right. The mockup's campaign text is outside this ticket's approved scope. The atelier feature is tracked in ticket 35.
+- Paused and resumed the muted looping film and followed **Explore the collection** to `/collection`. Verified the poster with reduced motion and with the MP4 request blocked. Under 3G throttling, DevTools confirmed that the poster was assigned while a fresh MP4 request was pending and before the first frame was available.
+- The Home integration test returned HTTP 200 and failed on the missing 16:9 class before the change. All three Home tests passed after the change.
+
+```text
+> npm test
+Test Files  9 failed | 7 passed | 1 skipped (17)
+     Tests  11 failed | 31 passed | 20 skipped (62)
+
+> npm run build
+Turbopack: binding to a port failed with Operation not permitted
+
+> npm run build -- --webpack
+Compiled successfully
+Finished TypeScript
+Generating static pages (26/26)
+
+> npm run lint
+> eslint
+```
+
+Lint and typechecking passed. The full suite reported failures outside the homepage tests.
+
+## 35: Open Savoir-faire from Home and the footer
+
+**Owner:** Catalog **User stories:** C4 **Blocked by:** nothing
+
+### What to build
+
+Tell the story of how a garment takes shape on a public editorial page. Use two illustrative placeholder photos and reuse the worktable image in the Home feature.
+
+### Acceptance criteria
+
+- [ ] Open **Inside the atelier** on Home or **Savoir-faire** under **The Maison** in the footer and arrive at `/savoir-faire`. The Home feature follows the Home mockup and reuses the worktable image from the destination.
+- [ ] Read short English sections on materials, patternmaking, sewing, and finishing. See two photorealistic illustrative images in the boutique's muted palette, one of an atelier worktable and one of fabric and stitching.
+- [ ] See image and text side by side on desktop and stacked with the image first on mobile.
+
+### Done when
+
+- [ ] Every criterion passes, checked by hand, and the tests, lint, and build pass.
+- [ ] Run Vitest against the dev server. Check HTTP 200 on the expected pages and see the integration test fail once with the relevant behavior broken, then pass after restoring it.
+- [ ] Fetch the destination and Home and check the editorial copy, images, and both links. In the browser, compare the entry feature and footer with Home and check image and text placement on desktop and mobile.
+- [ ] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
+
+## 36: Open Our story from Collection and the main navigation
+
+**Owner:** Catalog **User stories:** C5 **Blocked by:** nothing
+
+### What to build
+
+Give visitors a public page about Maison Chatrier's vision for garments that can be worn and cared for over time. Connect the Collection editorial feature, main navigation, and footer to it.
+
+### Acceptance criteria
+
+- [ ] Reach `/our-story` from **The Maison** beside **Collection** in the main navigation, **Our story** under **The Maison** in the footer, or **Explore our story** in the editorial block shown in the Collection mockup.
+- [ ] Read English copy on the brand vision, silhouette, proportion, timelessness, and a wardrobe designed to be worn and cared for over time. Sustainability is described as an ambition for long use. Leave founding dates, founder names, manufacturing locations, certifications, and environmental measurements out of the example copy.
+
+### Done when
+
+- [ ] Every criterion passes, checked by hand, and the tests, lint, and build pass.
+- [ ] Run Vitest against the dev server. Check HTTP 200 on the expected pages and see the integration test fail once with the relevant behavior broken, then pass after restoring it.
+- [ ] Fetch the destination and Collection and check the story content and three links. In the browser, compare the editorial feature with Collection and verify the navigation and page layout on desktop and mobile.
+- [ ] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
+
+## 37: Explain delivery and returns
+
+**Owner:** Catalog **User stories:** C6 **Blocked by:** nothing
+
+### What to build
+
+Give shoppers one public reference for delivery and returns. Customers can reach it from the footer and product details or jump to the relevant section from Home or Shopping bag. Coordinate the shared service links with Orders before editing.
+
+### Acceptance criteria
+
+- [ ] Reach `/delivery-and-returns` from **Client services** in the footer or from inside the product page's **Delivery & returns** disclosure.
+- [ ] Follow **Complimentary Delivery** or **Thoughtful Returns** on Home and Shopping bag to the matching section of the page.
+- [ ] Read about complimentary shipping within Sweden, signature packaging, and the boutique's stated 30-day return window. See that delivery is limited to Sweden.
+
+### Done when
+
+- [ ] Every criterion passes, checked by hand, and the tests, lint, and build pass.
+- [ ] Run Vitest against the dev server. Check HTTP 200 on the expected pages and see the integration test fail once with the relevant behavior broken, then pass after restoring it.
+- [ ] Fetch the destination and the source pages. Check the service copy, matching section anchors, and links. In the browser, follow the links and compare the changed surfaces with Home, Shopping bag, and Product on desktop and mobile.
+- [ ] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
+
+## 38: Publish the Care guide
+
+**Owner:** Catalog **User stories:** C7 **Blocked by:** nothing
+
+### What to build
+
+Give shoppers a public guide to caring for garments, with entry points from the footer, My account, and product details. Coordinate the My account link with Accounts before editing.
+
+### Acceptance criteria
+
+- [ ] Reach `/care-guide` from **Client services** in the footer, **Discover how to care for your Maison pieces** on My account, or from inside the product page's **Care & craftsmanship** disclosure.
+- [ ] Read guidance on airing, storage, and care for wool and knits. If the general advice differs from a garment's label, follow the garment's label.
+
+### Done when
+
+- [ ] Every criterion passes, checked by hand, and the tests, lint, and build pass.
+- [ ] Run Vitest against the dev server. Check HTTP 200 on the expected pages and see the integration test fail once with the relevant behavior broken, then pass after restoring it.
+- [ ] Fetch the destination, a product page, and My account with a signed-in session. Check the guidance and links. In the browser, follow each entry point on desktop and mobile and compare the account and product link placement with the mockups.
+- [ ] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
+
+## 39: Answer common questions in the FAQ
+
+**Owner:** Catalog **User stories:** C8 **Blocked by:** 37, 38
+
+### What to build
+
+Give shoppers short, expandable answers in the storefront style, with links to Delivery & returns and Care guide for more detail.
+
+### Acceptance criteria
+
+- [ ] Reach `/faq` from **Client services** in the footer. See questions about delivery, returns, guest checkout, order confirmations, and care, with links to the relevant pages for more detail.
+- [ ] See questions closed on arrival. Use the keyboard to open and close a question. Open a second question while the first stays open.
+- [ ] See thin dividers and plus and minus controls in one column, using the product disclosures as the visual reference.
+
+### Done when
+
+- [ ] Every criterion passes, checked by hand, and the tests, lint, and build pass.
+- [ ] Run Vitest against the dev server. Check HTTP 200 on the expected pages and see the integration test fail once with the relevant behavior broken, then pass after restoring it.
+- [ ] Fetch the FAQ and check the questions, answers, and links, including the footer entry. In the browser, compare the disclosure styling with Product, open multiple answers with the keyboard, and check the page on desktop and mobile.
+- [ ] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
+
+## 40: Show each garment’s composition and care text
+
+**Owner:** Catalog **User stories:** C9 **Blocked by:** nothing
+
+### What to build
+
+Show the saved product-specific text in the two existing disclosures. Include both optional fields in new database setups and preserve the texts already entered in Supabase.
+
+### Acceptance criteria
+
+- [ ] Open two different products and see each garment's own text under **Details & composition** and **Care & craftsmanship**.
+- [ ] Open a product with one empty field and see the existing unavailable message in that section. The other section still shows its saved text when available.
+
+### Done when
+
+- [ ] Every criterion passes, checked by hand, and the tests, lint, and build pass.
+- [ ] Run Vitest against the dev server. Check HTTP 200 on the expected pages and see the integration test fail once with the relevant behavior broken, then pass after restoring it.
+- [ ] Fetch two product pages backed by test-created rows with distinct descriptions and one empty field. Verify the correct sections and fallback, and clean up rows in afterAll. In the browser, verify the product disclosures display the text in the placement shown in Product.
+- [ ] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.

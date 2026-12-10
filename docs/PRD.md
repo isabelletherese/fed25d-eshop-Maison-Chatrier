@@ -230,7 +230,7 @@ Skapa komponent på HomePage & ShoppingBag med complimentary delivery, thoughtfu
 
 ## Stage 2
 
-Stage 2 adds paginated Algolia search, Stripe Embedded Checkout with test cards, and Resend order confirmations. The sections above record the Stage 1 scope. This addendum defines the behavior for Stage 2 where the two stages differ.
+Stage 2 adds paginated Algolia search, Stripe Embedded Checkout with test cards, Resend order confirmations, and a storefront update with new editorial and help pages, wide-screen hero framing, and product-specific details. The sections above record the Stage 1 scope. This addendum defines the behavior for Stage 2 where the two stages differ.
 
 ### Users and pages
 
@@ -245,12 +245,24 @@ Stage 2 adds paginated Algolia search, Stripe Embedded Checkout with test cards,
 | `/checkout` | Order review, Swedish delivery address form, and Stripe Embedded Checkout in test mode. Guests see the shared account link. Signed-in shoppers can choose to save their shipping address as preferred. | Everyone |
 | `/orders/[id]` | Private confirmation with the saved order details, current payment status, and a message if the requested preferred-address update failed. | Signed-in owner or guest with the order cookie |
 | `/orders` | My orders, with purchases, statuses, and **Send again** on eligible orders. | Signed-in shoppers |
+| `/savoir-faire` | How a garment takes shape, illustrated with atelier imagery. | Everyone |
+| `/our-story` | The brand's vision for a timeless wardrobe. | Everyone |
+| `/delivery-and-returns` | Swedish delivery, packaging, and returns information. | Everyone |
+| `/care-guide` | General garment care and storage advice. | Everyone |
+| `/faq` | Expandable answers to common shopping and care questions. | Everyone |
 
 ### User story additions
 
-These criteria describe Stage 2 changes to search, availability, checkout, and confirmation. A2 also applies when a guest chooses to sign in from checkout. Order history shows saved payment status separately from the simulated fulfillment progression for completed purchases.
+These criteria describe Stage 2 changes to the storefront, search, availability, checkout, and confirmation. A2 also applies when a guest chooses to sign in from checkout. Order history shows saved payment status separately from the simulated fulfillment progression for completed purchases.
 
 **Catalog (Products)**
+
+**C1. Discover the boutique**
+As a shopper on a wide screen, I want to see the full homepage film, so that I can see the intended framing.
+
+- [ ] Open the homepage at 1301, 1440, and 1920 px. See the full film frame edge to edge in 16:9. At 1300 px and below, see the existing framing.
+- [ ] Pause and resume the silent looping film using the lower-right control. Select **Explore the collection** on the lower left and arrive at `/collection`.
+- [ ] Block the film request and see the existing poster. Also see the poster while the film loads or with reduced motion enabled.
 
 **C2. Browse the collection**
 As a shopper, I want to search, filter, sort, and page through the collection, so that I can find garments without submitting a form.
@@ -268,6 +280,47 @@ As a shopper, I want to see how a garment looks and fits and which sizes are ava
 - [ ] Open the launch garment with a sold-out size and verify that size is marked sold out and cannot be added.
 - [ ] Open a product whose last unit of a size is reserved and see that size disabled as **Temporarily unavailable**. After expiry and reload it is selectable again. After payment reduces stock to zero, it is **Sold out**. The product stays in the collection without a stock label.
 - [ ] Select an available size and add it to the bag.
+
+**C4. Discover Savoir-faire**
+As a visitor, I want to see how a garment takes shape, so that I can understand the work behind it.
+
+- [ ] Open **Inside the atelier** on Home or **Savoir-faire** under **The Maison** in the footer and arrive at `/savoir-faire`. The Home feature follows the Home mockup and reuses the worktable image from the destination.
+- [ ] Read short English sections on materials, patternmaking, sewing, and finishing. See two photorealistic illustrative images in the boutique's muted palette, one of an atelier worktable and one of fabric and stitching.
+- [ ] See image and text side by side on desktop and stacked with the image first on mobile.
+
+**C5. Read Our story**
+As a visitor, I want to learn what guides Maison Chatrier, so that I can understand the point of view behind the collection.
+
+- [ ] Reach `/our-story` from **The Maison** beside **Collection** in the main navigation, **Our story** under **The Maison** in the footer, or **Explore our story** in the editorial block shown in the Collection mockup.
+- [ ] Read English copy on the brand vision, silhouette, proportion, timelessness, and a wardrobe designed to be worn and cared for over time. Sustainability is described as an ambition for long use. Leave founding dates, founder names, manufacturing locations, certifications, and environmental measurements out of the example copy.
+
+**C6. Find delivery and return information**
+As a shopper, I want to find the delivery and return terms while browsing or reviewing my bag, so that I know what service the boutique describes.
+
+- [ ] Reach `/delivery-and-returns` from **Client services** in the footer or from inside the product page's **Delivery & returns** disclosure.
+- [ ] Follow **Complimentary Delivery** or **Thoughtful Returns** on Home and Shopping bag to the matching section of the page.
+- [ ] Read about complimentary shipping within Sweden, signature packaging, and the boutique's stated 30-day return window. See that delivery is limited to Sweden.
+
+**C7. Find garment care guidance**
+As a shopper, I want to find general garment care advice, so that I can look after my pieces.
+
+- [ ] Reach `/care-guide` from **Client services** in the footer, **Discover how to care for your Maison pieces** on My account, or from inside the product page's **Care & craftsmanship** disclosure.
+- [ ] Read guidance on airing, storage, and care for wool and knits. If the general advice differs from a garment's label, follow the garment's label.
+
+**C8. Find answers to common questions**
+As a visitor, I want short answers to common shopping questions, so that I can find help without searching several pages.
+
+- [ ] Reach `/faq` from **Client services** in the footer. See questions about delivery, returns, guest checkout, order confirmations, and care, with links to the relevant pages for more detail.
+- [ ] See questions closed on arrival. Use the keyboard to open and close a question. Open a second question while the first stays open.
+- [ ] See thin dividers and plus and minus controls in one column, using the product disclosures as the visual reference.
+
+**C9. Read a garment's composition and care details**
+As a shopper, I want information specific to the garment I am viewing, so that I can understand its composition and how to care for it.
+
+- [ ] Open two different products and see each garment's own text under **Details & composition** and **Care & craftsmanship**.
+- [ ] Open a product with one empty field and see the existing unavailable message in that section. The other section still shows its saved text when available.
+
+The five information pages use the shared storefront header and footer, a light background, serif headings, and the existing spacing. Our story, Delivery & returns, Care guide, and FAQ use a readable text column. Each new destination is available without signing in. An unknown page URL shows the storefront's existing not-found page.
 
 **Accounts (Customers)**
 
@@ -354,6 +407,8 @@ Proposed route names and response codes for the agreed behavior.
 | Checkout prefill and order snapshot | Accounts | Orders | Supply the signed-in shopper's saved name, phone, and preferred Swedish address, or the only saved Swedish address when no preference exists. Checkout stores the submitted delivery details on the order. Address book edits leave existing order snapshots intact. |
 | Checkout account entry | Orders | Accounts | Orders places the shared link in the Contact heading. Accounts uses the existing sign-in, registration, and confirmation flow with `/checkout` as the return destination. |
 | Preferred address from checkout | Accounts | Orders | Orders records the signed-in shopper's selection with the pending order. On the first successful payment transition, Accounts uses the order owner's submitted shipping details to reuse or add the saved address and switch the preference atomically. Orders records the result for the confirmation page. A failed address update leaves payment paid and the address book unchanged. Repeat payment events do not apply the preference again. |
+| Storefront information links | Catalog | Accounts, Orders, storefront | Catalog builds the public destinations and navigation. Coordinate the My account care link with Accounts and the Home and Shopping bag service links with Orders before editing those surfaces. Product links sit inside their existing disclosures so the headings still toggle the sections. |
+| Garment descriptions | Catalog | Product page | Read `products.details_composition` and `products.care_craftsmanship` with the existing server-side product query. Include both fields in new database setups and preserve the texts already entered in Supabase. |
 
 All provider calls use server-side adapters in `lib/integrations/`: `search.ts`, `payment.ts`, and `email.ts`. Call Resend through `fetch`. Set a timeout on each provider call, validate external inputs with Zod, and verify Stripe's webhook signature against the raw request body. Return 400 on signature failure and 500 on a failed order transaction so Stripe can retry. Duplicate deliveries that find an already-paid order return 200 without another stock deduction or provider call. Keep secrets server-only. Embedded Checkout uses Stripe's publishable test key.
 
@@ -364,6 +419,9 @@ On Vercel, configure each provider's environment variables and a Stripe webhook 
 ### Testing
 
 Apply the existing Vitest and browser verification rules to the new behavior.
+
+- For the storefront update, use Vitest against the dev server and fetch the pages by URL. Verify HTTP 200, expected content, and link destinations, using a signed-in session for the My account entry point. Check an unknown page URL for HTTP 404. Fetch two product pages backed by test-created products with distinct texts and verify the unavailable message for one empty field. Clean up the fixtures in `afterAll`. Observe each ticket's integration test fail with the covered behavior temporarily broken, then restore it and rerun.
+- In the browser, compare Home, Collection, Product, My account, and Shopping bag with their mockups for the changed elements. Follow each new entry point and verify the new page layouts on desktop and mobile. Check FAQ keyboard operation and independent disclosure state. Verify the homepage film at 1300, 1301, 1440, and 1920 px, and recheck the mobile crop, poster, playback, and collection link. Record approved visual deviations and deferred elements. Run the tests, lint, and build.
 
 - Check homepage navigation, product details, and garment cards. For C2 and C3, test search and category together, each sort across a page boundary, four items per page, empty results, shared URLs, and browser history. Verify prefix and typo matching, the search debounce, and immediate filter and sort changes. Rerun indexing against test products to check stable IDs and removal of obsolete records.
 - Use two browser sessions to check the last-unit reservation, expiry, and successful payment. Verify missing fields, bag retention on interruption, confirmation ownership for accounts and guests, profile and address prefill, and a confirmed Stripe setup failure versus timeout and retry. Use test cards to verify the Embedded Checkout flow.
@@ -378,7 +436,11 @@ Apply the existing Vitest and browser verification rules to the new behavior.
 
 Live payments and fulfillment, shipping fees and delivery options, password reset, an address picker for multiple saved addresses, restoring checkout fields after authentication, custom address labels, and an admin panel.
 
+The storefront update adds informational pages. Return processing, a contact service, and additional destinations shown in the mockups are outside this update.
+
 ### Open questions
+
+- Delivery timings, return instructions, and contact details for the example service copy await a group decision.
 
 - Confirm with the teacher whether a guest's checkout email, saved on the order and read server-side by Accounts, meets the recipient-source requirement. Automatic guest email depends on this answer. Guest payment, cookie-protected confirmation, and signed-in email can proceed.
 - Decide how existing Stage 1 demo orders are represented when payment status is introduced. Send again is available only for orders confirmed as paid.
