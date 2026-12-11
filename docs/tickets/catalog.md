@@ -862,7 +862,7 @@ Give shoppers a public guide to caring for garments, with entry points from the 
 
 ### Done when
 
-- [ ] Every criterion passes, checked by hand, and the tests, lint, and build pass.
+- [x] Every criterion passes, checked by hand, and the tests, lint, and build pass.
 - [x] Run Vitest against the dev server. Check HTTP 200 on the expected pages and see the integration test fail once with the relevant behavior broken, then pass after restoring it.
 - [x] Fetch the destination, a product page, and My account with a signed-in session. Check the guidance and links. In the browser, follow each entry point on desktop and mobile and compare the account and product link placement with the mockups.
 - [x] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
