@@ -499,3 +499,31 @@ Shoppers can open the public Care guide from **Client services** in the footer, 
 The implementation was committed as `144b50e`. The catalog ticket now records how to check the three links on desktop and mobile, compare their placement with the Product and My account mockups, and check the guide while signed out.
 
 All four Care guide integration tests passed against the dev server. The full suite reported 45 passed, 11 failed, and 20 skipped. Lint passed. The Webpack build, including TypeScript, passed after Turbopack failed to bind a local port. The overall completion box remains open because the full suite has failures.
+
+## Ticket 39
+
+> $implement ticket 39. Follow the overall designlanguage present in the design-folder.
+
+**The answer**
+
+Shoppers can open `/faq` from **Client services** in the footer. The page answers five questions about delivery, returns, guest checkout, order confirmations, and garment care. The delivery, returns, and care answers link to the relevant guidance. All answers start closed and can be opened or closed independently with the keyboard. The single-column layout uses thin dividers and right-aligned plus and minus controls from the Product mockup.
+
+**The changes**
+
+I approved the plan and asked the agent to leave the changes uncommitted until I could check them by hand. I confirmed the result, checked the completion box, and asked the agent to commit and push. The implementation and checklist were pushed as `e54e07d`.
+
+Chrome checks covered the footer link, independent keyboard toggles, and the layout on desktop and at 390 px. The FAQ integration test failed with HTTP 404 before implementation and passed afterward. Lint and typechecking passed. The build passed with Webpack after Turbopack could not bind a local port. The full suite reported 46 passed, 11 failed, and 20 skipped, with failures in the same nine test files as ticket 38.
+
+## Ticket 40
+
+> $implement ticket 40
+
+**The answer**
+
+Shoppers see each garment’s saved text under **Details & composition** and **Care & craftsmanship**. If either field is missing or blank, that section shows its existing unavailable message. The other section still shows its saved text when available.
+
+**The changes**
+
+I approved the plan, including the shared database setup edit. Fresh setups now include the two optional text fields, and the existing Supabase values were preserved.
+
+Chrome checks compared the Sculpted Coat and Tailored Trouser, verified the placement against the Product mockup, and checked text wrapping at 390 px. The integration test failed before implementation because the coat showed the unavailable message in place of its saved composition. It passed afterward and verified that blank care text falls back independently. Lint and typechecking passed. The build passed with Webpack after Turbopack could not bind a local port. The full suite reported 47 passed, 11 failed, and 20 skipped, with failures in the same nine test files as ticket 39.
