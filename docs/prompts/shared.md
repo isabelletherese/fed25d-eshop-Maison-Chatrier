@@ -485,3 +485,17 @@ Shoppers can open `/delivery-and-returns` from **Client services** in the footer
 I approved the plan and the shared service strip edits. The product disclosure adds a link below the copy shown in the mockup, as required by the PRD. The Care guide footer link is part of ticket 38.
 
 Chrome verified the desktop links and checked Home and the product disclosure at 390 px. The mobile Shopping bag check was still pending at implementation handoff. All five ticket integration checks failed before their respective changes and passed afterward. Lint and typechecking passed. The build passed with Webpack after Turbopack could not bind a local port. The full suite reported 41 passed, 11 failed, and 20 skipped. The implementation was committed as `44d6b79`.
+
+## Ticket 38
+
+> record the steps in ticket 38, test build and lint. after that, write the documentation in the prompts/shared.md for ticket 38. follow the previous tickets structure. after that is done, commit and push the docs you've written
+
+**The answer**
+
+Shoppers can open the public Care guide from **Client services** in the footer, **Discover how to care for your Maison pieces** in My account, or **Read our care guide** inside the product page’s **Care & craftsmanship** disclosure. The guide covers airing, storage, and wool and knits. It tells shoppers to follow the garment’s care label if it differs from the general advice.
+
+**The changes**
+
+The implementation was committed as `144b50e`. The catalog ticket now records how to check the three links on desktop and mobile, compare their placement with the Product and My account mockups, and check the guide while signed out.
+
+All four Care guide integration tests passed against the dev server. The full suite reported 45 passed, 11 failed, and 20 skipped. Lint passed. The Webpack build, including TypeScript, passed after Turbopack failed to bind a local port. The overall completion box remains open because the full suite has failures.
