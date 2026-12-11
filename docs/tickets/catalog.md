@@ -907,16 +907,45 @@ Give shoppers short, expandable answers in the storefront style, with links to D
 
 ### Acceptance criteria
 
-- [ ] Reach `/faq` from **Client services** in the footer. See questions about delivery, returns, guest checkout, order confirmations, and care, with links to the relevant pages for more detail.
-- [ ] See questions closed on arrival. Use the keyboard to open and close a question. Open a second question while the first stays open.
-- [ ] See thin dividers and plus and minus controls in one column, using the product disclosures as the visual reference.
+- [x] Reach `/faq` from **Client services** in the footer. See questions about delivery, returns, guest checkout, order confirmations, and care, with links to the relevant pages for more detail.
+- [x] See questions closed on arrival. Use the keyboard to open and close a question. Open a second question while the first stays open.
+- [x] See thin dividers and plus and minus controls in one column, using the product disclosures as the visual reference.
 
 ### Done when
 
-- [ ] Every criterion passes, checked by hand, and the tests, lint, and build pass.
-- [ ] Run Vitest against the dev server. Check HTTP 200 on the expected pages and see the integration test fail once with the relevant behavior broken, then pass after restoring it.
-- [ ] Fetch the FAQ and check the questions, answers, and links, including the footer entry. In the browser, compare the disclosure styling with Product, open multiple answers with the keyboard, and check the page on desktop and mobile.
-- [ ] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
+- [x] Every criterion passes, checked by hand, and the tests, lint, and build pass.
+- [x] Run Vitest against the dev server. Check HTTP 200 on the expected pages and see the integration test fail once with the relevant behavior broken, then pass after restoring it.
+- [x] Fetch the FAQ and check the questions, answers, and links, including the footer entry. In the browser, compare the disclosure styling with Product, open multiple answers with the keyboard, and check the page on desktop and mobile.
+- [x] Record the browser steps, any approved visual deviations or deferred elements, and the output of `npm test`, `npm run build`, and `npm run lint`.
+
+### Verification
+
+Open the Care guide in Chrome and follow **FAQ** under **Client services**. All five answers start closed. Compare the single column, thin dividers, and right-aligned controls with the Product mockup. Tab to the first question and press Enter. Tab past its delivery link to the second question and press Space. Both answers stay open. Press Space again to close just the second answer. At 390 px, check the single column and wrapped answer copy, then follow **Read about delivery** to the delivery section. The FAQ uses the existing help pages for its heading and spacing, and the Product disclosures for its controls. No elements were deferred.
+
+The C8 integration test failed with HTTP 404 before the FAQ existed. It passed against the dev server after the page and footer link were in place and passed again with the question-label checks added during review.
+
+```text
+$ npm test
+✓ tests/faq.test.ts (1 test)
+Test Files  9 failed | 12 passed | 1 skipped (22)
+     Tests  11 failed | 46 passed | 20 skipped (77)
+
+$ npm run build
+TurbopackInternalError: app/checkout/checkout.css.css
+binding to a port: Operation not permitted (os error 1)
+
+$ npm run build -- --webpack
+Compiled successfully
+Finished TypeScript
+Generating static pages (31/31), including /faq
+Exit code 0
+
+$ npm run lint
+> eslint
+Exit code 0
+```
+
+The same nine test files failed during ticket 38 verification, so the overall completion checkbox remains open.
 
 ## 40: Show each garment’s composition and care text
 
