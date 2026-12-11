@@ -20,6 +20,8 @@ type Product = {
   name: string;
   color: string;
   fit_description: string;
+  details_composition: string | null;
+  care_craftsmanship: string | null;
   photo_paths: string[];
   price_ore: number;
 };
@@ -37,7 +39,8 @@ export default function ProductPage({ params }: ProductParams) {
 async function ProductDetails({ params }: ProductParams) {
   const { slug } = await params;
   const [product] = await sql<Product[]>`
-    select id, name, color, fit_description, photo_paths, price_ore
+    select id, name, color, fit_description, details_composition, care_craftsmanship,
+           photo_paths, price_ore
     from products
     where slug = ${slug}
   `;
@@ -47,6 +50,8 @@ async function ProductDetails({ params }: ProductParams) {
   const price = priceInSek.format(product.price_ore / 100);
   const swatch = swatches[product.color];
   const isAvailable = availability.some((option) => option.available > 0);
+  const composition = product.details_composition?.trim() || "Composition details are currently unavailable.";
+  const care = product.care_craftsmanship?.trim() || "Care and craftsmanship details are currently unavailable.";
 
   return (
     <>
@@ -117,9 +122,9 @@ async function ProductDetails({ params }: ProductParams) {
 
           <div className="mt-8 divide-y divide-stone-300 border-t border-stone-300 text-xs">
             {[
-              ["Details & composition", "Composition details are currently unavailable."],
+              ["Details & composition", composition],
               ["Delivery & returns", "Complimentary delivery. Returns within 30 days.", "/delivery-and-returns", "Read our delivery and returns terms"],
-              ["Care & craftsmanship", "Care and craftsmanship details are currently unavailable.", "/care-guide", "Read our care guide"],
+              ["Care & craftsmanship", care, "/care-guide", "Read our care guide"],
             ].map(([title, description, href, linkText]) => (
               <details key={title} open className="group py-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">

@@ -7,6 +7,8 @@ create table if not exists public.products (
   category text not null check (category in ('outerwear', 'tops', 'trousers')),
   color text not null,
   fit_description text not null,
+  details_composition text,
+  care_craftsmanship text,
   photo_paths text[] not null check (cardinality(photo_paths) > 0),
   price_ore integer not null check (price_ore >= 0),
   collection_position integer not null unique
