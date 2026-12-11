@@ -471,3 +471,17 @@ Visitors can open `/savoir-faire` from **Inside the atelier** on Home or **Savoi
 I approved the plan and the shared footer change. After reviewing the layout, I asked to move the second photo to the right of its text at widths that support two columns. From 768 px, the worktable photo sits on the left and the stitching photo on the right. On narrower screens, each photo sits above its text. I asked to include the checklist updates in `catalog.md` when committing and pushing.
 
 The two Savoir-faire integration tests failed before implementation and passed afterward. Chrome checks at 1440 and 390 px covered both links and the image placement. Lint, typechecking, and the Webpack build passed. The full suite reported 33 passed, 11 failed, and 20 skipped. The overall completion box remains open because the full suite still has failures.
+
+## Ticket 37
+
+> $implement ticket 37
+
+**The answer**
+
+Shoppers can open `/delivery-and-returns` from **Client services** in the footer and from the product page’s **Delivery & returns** disclosure. **Complimentary Delivery** and **Thoughtful Returns** on Home and Shopping bag link to their matching sections. The page explains complimentary shipping within Sweden, signature packaging, and the 30-day return window.
+
+**The changes**
+
+I approved the plan and the shared service strip edits. The product disclosure adds a link below the copy shown in the mockup, as required by the PRD. The Care guide footer link is part of ticket 38.
+
+Chrome verified the desktop links and checked Home and the product disclosure at 390 px. The mobile Shopping bag check was still pending at implementation handoff. All five ticket integration checks failed before their respective changes and passed afterward. Lint and typechecking passed. The build passed with Webpack after Turbopack could not bind a local port. The full suite reported 41 passed, 11 failed, and 20 skipped. The implementation was committed as `44d6b79`.
