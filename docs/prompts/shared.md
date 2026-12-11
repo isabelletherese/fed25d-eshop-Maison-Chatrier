@@ -74,6 +74,8 @@ Lint passed. Turbopack could not bind a local worker port during the build. Brow
 
 - Invalid or expired links for registration and email changes now return HTTP 400 with “Invalid or expired confirmation link.” The registration test reproduced the incorrect success message before the fix. Both targeted integration tests and lint passed after the fix. Turbopack could not open a local worker port, and the Webpack build passed. To check in the browser, open `/api/auth/confirm?token_hash=invalid` on localhost and verify the error message. The browser check is pending.
 
+- New signup emails now return shoppers to `/sign-in` after Supabase confirms the address using its standard template. When signup starts from checkout, the redirect keeps `returnTo=/checkout` so the shopper can return to checkout after signing in. The new sign-in URLs must be allowed in Supabase. A stubbed test reproduced the old redirect and passed with the new one. Verification with a fresh signup email on Vercel is still pending.
+
 ## Ticket 06
 
 > $implement ticket 06

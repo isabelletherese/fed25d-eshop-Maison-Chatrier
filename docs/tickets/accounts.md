@@ -54,19 +54,11 @@ Let visitors register, confirm their email, and sign in. Preserve the checkout d
 
 ### Supabase setup and browser check
 
-Enable **Confirm email** in Supabase Auth. In **URL Configuration**, allow the application's `/api/auth/confirm` URL, such as `http://localhost:3000/api/auth/confirm` for local development. Set the **Confirm signup** email template to use the callback URL and token hash:
-
-```html
-<p>
-  <a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}"
-    >Confirm your email</a
-  >
-</p>
-```
-
-The app sends the callback URL with a `returnTo` query parameter. For manual checks, use a group member's email address accepted by Supabase Auth. Use existing Auth users to check sign-in. To check registration and confirmation, use an address that has yet to be registered in the project. See [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates) and [testing Auth flows](https://supabase.com/docs/guides/auth/testing-auth-flows).
+Enable **Confirm email** in Supabase Auth and use the standard **Confirm signup** template. In **URL Configuration**, allow the application's `/sign-in` and `/sign-in?returnTo=%2Fcheckout` destinations for each origin used for registration, including localhost and the deployed site. Supabase confirms the email before sending the shopper back to sign-in. Use a fresh registration address accepted by Supabase Auth for the browser check.
 
 In the browser, open `/sign-in?returnTo=/checkout` and select **Create an account**. Register with an inbox you can open and check for the email prompt. Try to sign in before opening the email and check for the confirmation message. Open the email link, check that sign-in still carries the checkout destination, then sign in and confirm the browser opens `/checkout`.
+
+A stubbed signup check verified the redirect sent to Supabase for ordinary registration and registration from checkout. Verify delivery through the standard template with a fresh registration email after allowing the new sign-in URLs.
 
 ## 10: Verify sign-in from checkout and sign-out from My orders
 
@@ -101,17 +93,7 @@ Create account from /sign-in?returnTo=/checkout:
 
 [x] Supabase setup and browser check
 
-Enable **Confirm email** in Supabase Auth. In **URL Configuration**, allow the application's `/api/auth/confirm` URL, such as `http://localhost:3000/api/auth/confirm` for local development. Set the **Confirm signup** email template to use the callback URL and token hash:
-
-```html
-<p>
-  <a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}"
-    >Confirm your email</a
-  >
-</p>
-```
-
-Follow ticket 05 for the choice of email address and the confirmation check.
+Follow ticket 05 for Supabase setup, the choice of email address, and the confirmation check.
 
 In the browser, open `/sign-in?returnTo=/checkout` and select **Create an account**. Register with an inbox you can open and check for the email prompt. Try to sign in before opening the email and check for the confirmation message. Open the email link, check that sign-in still carries the checkout destination, then sign in and confirm the browser opens `/checkout`.
 
@@ -200,7 +182,7 @@ Add a separate email change form to **Personal details**. Show that a requested 
 
 ### Supabase setup and browser check
 
-Allow the application's `/api/auth/confirm` URL in Supabase Auth URL Configuration, as in ticket 05. Set the **Change email address** template to use the callback and token hash. The email change request includes `type=email_change` in the callback URL.
+Allow the application's `/api/auth/confirm` URL in Supabase Auth URL Configuration for email changes. Set the **Change email address** template to use the callback and token hash. The email change request includes `type=email_change` in the callback URL.
 
 ```html
 <p>

@@ -9,12 +9,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const confirmation = new URL('/api/auth/confirm', request.url);
-  confirmation.searchParams.set(
-    'returnTo',
-    returnTo === '/checkout' ? '/checkout' : '',
-  );
-  const signup = new URLSearchParams({ redirect_to: confirmation.href });
+  const signIn = new URL('/sign-in', request.url);
+  if (returnTo === '/checkout') signIn.searchParams.set('returnTo', '/checkout');
+  const signup = new URLSearchParams({ redirect_to: signIn.href });
 
   const response = await authRequest(`signup?${signup}`, {
     method: 'POST',
