@@ -16,20 +16,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <p className="bg-ink px-4 py-2 text-center text-[0.65rem] uppercase tracking-wide text-white">
             Complimentary shipping &amp; signature packaging on every order
           </p>
-          <div className="grid items-center gap-3 px-5 pt-4 text-xs sm:grid-cols-3 sm:px-12">
+          <div className="grid items-center gap-3 px-5 py-4 text-xs sm:grid-cols-3 sm:px-12">
             <span className="hidden sm:block">Sweden / SEK</span>
             <Link href="/" className="text-center font-serif text-3xl">
               Maison Chatrier
             </Link>
-            <div className="flex justify-center gap-6 sm:justify-end">
+            <nav aria-label="Storefront" className="flex justify-center gap-6 sm:justify-end">
+              <Link href="/collection" className="hover:underline">Collection</Link>
               <Link href="/account" className="hover:underline">Account</Link>
               <BagLink />
-            </div>
+            </nav>
           </div>
-          <nav aria-label="Storefront" className="flex justify-center gap-6 py-3 text-xs uppercase tracking-wide">
-            <Link href="/collection" className="hover:underline">Collection</Link>
-            <Link href="/our-story" className="hover:underline">The Maison</Link>
-          </nav>
         </header>
         {children}
         <footer className="mt-auto bg-[#ebe9e1] px-5 py-10 sm:px-12">
